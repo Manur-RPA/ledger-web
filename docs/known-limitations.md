@@ -1,0 +1,65 @@
+# Known limitations
+
+- **The checks haven't been run on Windows, and the throwaway Postgres in Docker hasn't been built yet.** The same checks passed on Linux with Postgres 16.
+- **Real Supabase not tested yet.** The database rules ran on Postgres 16 with a small imitation of Supabase's login tables. `supabase/config.toml` sets Postgres 17, and that file has not been run through the Supabase CLI.
+- **Lost phone.** There are no recovery codes. An administrator must remove the person's authenticator in the Supabase dashboard after checking who they are.
+- **Email address changes** aren't available in the app.
+- **Deleting a login** is blocked once the person has a profile, so history keeps its names. A data-protection process for removal requests is still needed.
+- **Organisation screens** don't exist yet: an organisation can't be renamed and can have only one owner.
+- **Logo upload** isn't included yet.
+- **Sign-ins aren't in the app's activity log.** Supabase keeps its own login log.
+- No independent security test, live hosting, monitoring or backup restore has been done.
+
+## Ledger
+
+- **Approval is off** until an owner sets a limit in Settings.
+- If three people work on one journal, only the creator, the last editor and the sender are barred from approving it. The history shows everyone.
+- The financial year start can't change after the first posting. Changing a year end needs a planned process.
+- The database uses UTC for "today" when it checks that a period has ended, so in summer a period can be locked from 1am UK time.
+- Reports download as CSV files, which open in Excel, or print to PDF from the browser. There are no .xlsx files.
+- Recurring and automatically reversing journals and foreign currency aren't built.
+- Speed was tested with 20,000 journals in one company on a test computer, not on hosted Supabase.
+
+## Sales and purchases
+
+- Invoices can't be emailed from the app. Print one or save it as a PDF from the browser.
+- **Not supported:** reverse charge, imports, Northern Ireland EU goods, domestic reverse charge for construction, flat rate and margin schemes. The app doesn't detect them, so don't enter such transactions.
+- Prompt-payment discounts, recurring invoices, quotes, stock and foreign currency aren't built.
+- Payments have no approval limit. Refunds and write-offs are limited to owners and accountants.
+- Choosing a contact from a list shows the first 500 by name.
+- Customer statements can't be emailed from the app.
+- Aged reports use the due date, not the invoice date.
+
+## Banking
+
+- **CSV files only.** Excel, PDF, OFX and QIF statements aren't read, and there are no live bank feeds.
+- The CSV reader was tested with made-up files in common layouts, not with real exports from each UK bank.
+- A file can have up to 5,000 rows and 2 MB.
+- There are no automatic bank rules. The app fills in the account used last time for the same description, and a person confirms it.
+- The bank page can't record a refund to a customer or from a supplier. Record it on the credit note or payment, then match it.
+- Matching a line shows the 200 closest free entries and the 100 latest unreviewed lines.
+- Foreign currency accounts aren't supported.
+- Suspense isn't cleared automatically. Move it with a journal once you know what it was.
+
+## VAT and reports
+
+- **The app doesn't file VAT returns.** It isn't connected to HMRC and isn't recognised Making Tax Digital software. File with software that is. HMRC doesn't accept retyping or copy and paste between two pieces of VAT software ([VAT Notice 700/22](https://www.gov.uk/government/publications/vat-notice-70022-making-tax-digital-for-vat/vat-notice-70022-making-tax-digital-for-vat), 3.2.1), so ask your VAT specialist how to link the downloaded file to filing software. A connection to HMRC is a separate project.
+- **No VAT specialist has checked the return.** Don't file from it until one has answered the questions in `docs/accounting-rules.md`.
+- These stop a return: partial exemption, cash accounting, flat rate and other schemes, reverse charge, imports and Northern Ireland EU goods. The app relies on the owner ticking them in Settings. Only exempt sales are found automatically.
+- There are no payments on account, no final return on leaving VAT and no VAT groups.
+- Credit notes not yet used against an invoice or bill aren't taken into account in the six-month list. Allocate them first.
+- An approved return can't be reopened, even by us. If it is wrong, correct it on the next return.
+- A profit and loss compares with one other period. There are no budgets, departments or cash flow statement.
+- Very long reports are fetched 1,000 rows at a time. If someone posts at the same moment, run the report again.
+- Speed was tested with 60,000 journals on a test computer, not on hosted Supabase.
+
+## Lists and files
+
+- Files aren't scanned for viruses, and can't be added to a bank line or a draft journal.
+- Files make the database bigger. Allow for this in your server's disk space and backups.
+- Payment terms count days. "End of the month" terms aren't built.
+- Payment methods are recorded on payments, not on refunds or on payments made from a bank line.
+- Products have no stock levels, categories or price lists.
+- Imports read the QuickBooks lists for accounts and for products. Customers, suppliers, opening balances and past transactions aren't imported.
+- Statements have no number, and can't show a logo.
+- Pocket money accounts have no resident record behind them. With many residents, lists of accounts get long.

@@ -1,0 +1,78 @@
+/* Banking under pressure, on a real database, and against an independent record of what the bank did. */
+import { createHash, randomUUID } from "node:crypto";
+import pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const url = process.env.TEST_DATABASE_URL, local = !!url && ["127.0.0.1", "localhost"].includes(new URL(url).hostname);
+pg.types.setTypeParser(20, Number); pg.types.setTypeParser(1082, String);
+const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+
+describe.skipIf(!local)("banking", () => {
+  let pool: pg.Pool; beforeAll(() => { pool = new pg.Pool({ connectionString: url, max: 30 }); }); afterAll(() => pool.end());
+  async function rows<T>(user: string, sql: string, args: unknown[] = [], pause = 0): Promise<T[]> {
+    const c = await pool.connect();
+    try { await c.query("begin"); await c.query("select set_config('role', 'authenticated', true), set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: user, aal: "aal2" })]); const r = await c.query(sql, args); if (pause) await c.query("select pg_sleep($1)", [pause]); await c.query("commit"); return r.rows as T[]; }
+    catch (e) { await c.query("rollback"); throw new Error((e as { detail?: string }).detail ?? String(e)); } finally { c.release(); }
+  }
+  const val = async <T>(u: string, sql: string, args: unknown[] = [], pause = 0) => (await rows<{ v: T }>(u, sql, args, pause))[0]?.v as T;
+  async function company() {
+    const u = randomUUID(); await pool.query("insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())", [u, `${u}@t.test`]); const org = await val<string>(u, "select api.create_organisation($1, 'O') v", [randomUUID()]), c = await val<string>(u, "select api.create_company($1, $2, 'C', null, null, true, '123456789', '{}', 4, 1) v", [randomUUID(), org]);
+    const acc = Object.fromEntries((await rows<{ code: string; id: string }>(u, "select code, id from public.accounts where company_id = $1", [c])).map((x) => [x.code, x.id])) as Record<string, string>, k = await val<string>(u, "select api.save_contact($1, $2, null, null, $3) v", [randomUUID(), c, JSON.stringify({ name: "K", is_customer: true, is_supplier: true })]); return { u, c, acc, k };
+  }
+  type Co = Awaited<ReturnType<typeof company>>; type Row = { date: string; description: string; amount: number; balance?: number };
+  const load = (o: Co, l: Row[], pause = 0, code = "1200") => val<{ import_id: string; added: number; duplicates: number }>(o.u, "select api.import_bank_statement($1, $2, $3, 's.csv', $4, $5) v", [randomUUID(), o.c, o.acc[code], createHash("sha256").update(JSON.stringify(l)).digest("hex"), JSON.stringify(l)], pause);
+  const line = async (o: Co, d: string) => (await pool.query("select id from public.bank_lines where company_id = $1 and description = $2 and status <> 'removed'", [o.c, d])).rows[0].id as string;
+  const pay = (o: Co, side: string, date: string, amount: number) => val<string>(o.u, "select api.record_payment($1, $2, $3, $4, $5, $6, $7, null, '[]') v", [randomUUID(), o.c, side, o.k, o.acc["1200"], date, amount]).then(async (id) => (await pool.query("select id, journal_id from public.payments where id = $1", [id])).rows[0] as { id: string; journal_id: string });
+  const code = (o: Co, l: string, amount: number, pause = 0, key: string = randomUUID()) => val<string>(o.u, "select api.code_bank_line($1, $2, $3, $4) v", [key, o.c, l, JSON.stringify([{ account_id: o.acc["7100"], amount, vat_code: "standard" }])], pause);
+  const match = (o: Co, ls: string[], js: string[], pause = 0) => val<string>(o.u, "select api.match_bank_lines($1, $2, $3, $4, $5) v", [randomUUID(), o.c, o.acc["1200"], ls, JSON.stringify(js.map((id) => ({ kind: "journal", id })))], pause);
+  const undo = (o: Co, m: string, pause = 0) => val(o.u, "select api.undo_bank_match($1, $2, $3, 'x') v", [randomUUID(), o.c, m], pause);
+  const outcome = (r: PromiseSettledResult<unknown>[]) => r.map((x) => (x.status === "fulfilled" ? "ok" : (x.reason as Error).message)).sort();
+
+  it("two people dealing with the same line at once deal with it once", async () => {
+    for (let i = 0; i < 10; i++) { const o = await company(); await load(o, [{ date: "2025-05-05", description: "A", amount: -100 }]); const l = await line(o, "A"), p = await pay(o, "purchases", "2025-05-05", 100); expect(outcome(await Promise.allSettled([code(o, l, 100, 0.01), match(o, [l], [p.journal_id], 0.01)]))).toEqual(["ok", "wrong_status"]); }
+  });
+  it("two lines can't take the same entry", async () => { for (let i = 0; i < 10; i++) { const o = await company(); await load(o, [{ date: "2025-05-05", description: "A", amount: 100 }, { date: "2025-05-06", description: "B", amount: 100 }]); const p = await pay(o, "sales", "2025-05-05", 100), a = await line(o, "A"), b = await line(o, "B"); expect(outcome(await Promise.allSettled([match(o, [a], [p.journal_id], 0.01), match(o, [b], [p.journal_id], 0.01)]))).toEqual(["not_found", "ok"]); } });
+  it("the same file sent by two people at once is imported once", async () => { for (let i = 0; i < 8; i++) { const o = await company(), f = [{ date: "2025-05-05", description: "A", amount: 100 }]; expect(outcome(await Promise.allSettled([load(o, f, 0.01), load(o, f, 0.01)]))).toEqual(["already_imported", "ok"]); } });
+  it("a line can't be undone while the account is being reconciled", async () => { for (let i = 0; i < 10; i++) { const o = await company(); await load(o, [{ date: "2025-05-05", description: "A", amount: -100 }]); const m = await code(o, await line(o, "A"), 100), r = outcome(await Promise.allSettled([val(o.u, "select api.finish_reconciliation($1, $2, $3, '2025-05-31', -100) v", [randomUUID(), o.c, o.acc["1200"]], 0.01), undo(o, m, 0.01)])); expect(["bank_reconciled,ok", "lines_waiting,ok"]).toContain(r.join()); } });
+  it("undoing twice at once reverses once, and one key acts once", async () => { for (let i = 0; i < 8; i++) { const o = await company(); await load(o, [{ date: "2025-05-05", description: "A", amount: -100 }]); const l = await line(o, "A"), key = randomUUID(), ms = await Promise.all(Array.from({ length: 5 }, () => code(o, l, 100, 0.005, key))); expect(new Set(ms).size).toBe(1); expect(outcome(await Promise.allSettled([undo(o, ms[0]!, 0.01), undo(o, ms[0]!, 0.01)]))).toEqual(["ok", "wrong_status"]); expect((await pool.query("select count(*) n from public.journals where company_id = $1", [o.c])).rows[0].n).toBe(2); } });
+
+  /* The bank keeps its own list. The books learn about it late, early, in groups, twice, or not at all. After every month the statement must reconcile, and the outstanding list must be exactly what differs. */
+  it.each([1, 2, 3, 4])("a year of random banking always reconciles (run %i)", async (run) => {
+    let seed = run * 104729; const R = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; }; const o = await company(), start = 100_000 + R(500_000), cheque = 1 + R(9000); let bank = start, n = 0; const ledgerOnly = new Map<string, { date: string; amount: number }>();
+    await val(o.u, "select api.save_journal_draft($1, $2, null, null, 'opening', '2024-12-31', null, $3, true) v", [randomUUID(), o.c, JSON.stringify([{ account_id: o.acc["1200"], debit: start - cheque, credit: 0 }, { account_id: o.acc["3100"], debit: 0, credit: start - cheque }])]); const item = await val<string>(o.u, "select api.save_bank_opening_item($1, $2, $3, '2024-12-20', 'Old cheque', $4) v", [randomUUID(), o.c, o.acc["1200"], -cheque]); let late: { row: Row; pid: string }[] = [], done = 0;
+    for (let month = 0; month < 12; month++) {
+      const first = `2025-${String(month + 1).padStart(2, "0")}-01`, last = addDays(month === 11 ? "2026-01-01" : `2025-${String(month + 2).padStart(2, "0")}-01`, -1), day = () => addDays(first, R(25)), st: Row[] = [], jobs: (() => Promise<void>)[] = [], put = (amount: number, date = day()) => { const r = { date, description: `L${++n}${"x".repeat(R(5))}`, amount }; st.push(r); return r; };
+      const L = (r: Row) => line(o, r.description); if (month === 2) { const r = put(-cheque); jobs.push(async () => { await val(o.u, "select api.match_bank_lines($1, $2, $3, $4, $5) v", [randomUUID(), o.c, o.acc["1200"], [await L(r)], JSON.stringify([{ kind: "item", id: item }])]); }); }
+      for (const x of late) { st.push(x.row); jobs.push(async () => { await match(o, [await L(x.row)], [x.pid]); ledgerOnly.delete(x.pid); }); } late = [];
+      for (let i = 0; i < 12; i++) {
+        const amt = 1 + R(90_000), sale = R(2) === 0, sg = sale ? 1 : -1, side = sale ? "sales" : "purchases", kind = R(7);
+        if (kind === 0) { const r = put(sg * amt); jobs.push(async () => { const m = await code(o, await L(r), amt); if (R(3) === 0) { await undo(o, m); await code(o, await L(r), amt); } }); }
+        else if (kind === 1) { const r = put(sg * amt); jobs.push(async () => { await val(o.u, "select api.pay_from_bank($1, $2, $3, $4, '[]') v", [randomUUID(), o.c, await L(r), o.k]); }); }
+        else if (kind === 2) { const b = 1 + R(5000), r = put(sg * (amt + b)); jobs.push(async () => { const p = await pay(o, side, r.date, amt), q = await pay(o, side, addDays(r.date, -1) < first ? r.date : addDays(r.date, -1), b); await match(o, [await L(r)], [p.journal_id, q.journal_id]); }); }
+        else if (kind === 3) { const d = day(), a = put(sg * amt, d), b = put(sg * (1 + R(5000)), addDays(d, R(3))); jobs.push(async () => { const p = await pay(o, side, d, Math.abs(a.amount + b.amount)); await match(o, [await L(a), await L(b)], [p.journal_id]); }); }
+        else if (kind === 4 && month < 11) { const d = addDays(last, -R(5)), p = await pay(o, side, d, amt); ledgerOnly.set(p.journal_id, { date: d, amount: sg * amt }); late.push({ row: { date: addDays(last, 1 + R(5)), description: `L${++n}`, amount: sg * amt }, pid: p.journal_id }); }
+        else if (kind === 5) { const d = day(), a = put(sg * amt, d), b = put(-sg * amt, addDays(d, 1)); jobs.push(async () => { const p = await pay(o, side, d, amt); await match(o, [await L(a)], [p.journal_id]); await val(o.u, "select api.reverse_payment($1, $2, $3, $4, 'Bounced') v", [randomUUID(), o.c, p.id, b.date]); const j = (await pool.query("select reversal_journal_id j from public.payments where id = $1", [p.id])).rows[0].j; await match(o, [await L(b)], [j]); }); }
+        else { const p = await pay(o, side, day(), amt); await val(o.u, "select api.reverse_payment($1, $2, $3, $4, 'Mistake') v", [randomUUID(), o.c, p.id, last]); }
+      }
+      st.sort((a, b) => a.date.localeCompare(b.date)); for (const r of st) { bank += r.amount; r.balance = bank; } if (!st.length) continue; if (R(2)) st.reverse();
+      await load(o, st); for (const j of jobs) await j();
+      const p = (await rows<{ ledger: number; cleared: number; waiting: number; outstanding: number }>(o.u, "select * from api.bank_position($1, $2, $3)", [o.c, o.acc["1200"], last]))[0]!; expect(p.cleared, `bank at ${last}`).toBe(bank); expect(p.waiting).toBe(0); expect(p.ledger - p.outstanding).toBe(p.cleared);
+      const list = await rows<{ kind: string; id: string; amount: number }>(o.u, "select * from api.bank_outstanding($1, $2, $3)", [o.c, o.acc["1200"], last]), want = [...ledgerOnly].map(([id, x]) => `${id}${x.amount}`).concat(month < 2 ? [`${item}${-cheque}`] : []); expect(list.map((x) => `${x.id}${x.amount}`).sort(), `outstanding at ${last}`).toEqual(want.sort());
+      await expect(val(o.u, "select api.finish_reconciliation($1, $2, $3, $4, $5) v", [randomUUID(), o.c, o.acc["1200"], last, bank + 1])).rejects.toThrow("not_reconciled"); await val(o.u, "select api.finish_reconciliation($1, $2, $3, $4, $5) v", [randomUUID(), o.c, o.acc["1200"], last, bank]); done++;
+    }
+    expect(done).toBe(12); for (const r of await rows<{ difference: number }>(o.u, "select difference from api.control_check($1, '2026-12-01')", [o.c])) expect(r.difference).toBe(0);
+  }, 180_000);
+
+  it("stays quick with 20,000 bank lines and entries", async () => {
+    const o = await company(), base = await pay(o, "sales", "2025-04-01", 100), p = await pool.connect();
+    try {
+      await p.query("begin"); await p.query("set local session_replication_role = replica"); await p.query("create temp table g on commit drop as select g, gen_random_uuid() j, gen_random_uuid() l, gen_random_uuid() m, date '2025-04-01' + (g % 500) d from generate_series(2, 20001) g"); const i = randomUUID();
+      await p.query("insert into public.journals (id, company_id, number, journal_date, period_id, source_type, source_id, description, total, created_by, posted_by, request_key) select g.j, company_id, g.g, g.d, period_id, 'bank', g.j, 'Bulk ' || g.g, g.g, created_by, posted_by, g.j from public.journals, g where id = $1", [base.journal_id]); await p.query("insert into public.journal_lines (company_id, journal_id, line_no, journal_date, account_id, debit, credit) select $1::uuid, g.j, 1, g.d, $2::uuid, g.g, 0 from g union all select $1::uuid, g.j, 2, g.d, $3::uuid, 0, g.g from g", [o.c, o.acc["1200"], o.acc["4900"]]);
+      await p.query("insert into public.bank_imports (id, company_id, account_id, file_name, file_hash, line_count, first_date, last_date, created_by) values ($1, $2, $3, 'x', $4, 20000, '2025-04-01', '2026-08-14', $5)", [i, o.c, o.acc["1200"], "a".repeat(64), o.u]); await p.query("insert into public.bank_lines (id, company_id, account_id, import_id, row_no, line_date, description, amount, status) select g.l, $1::uuid, $2::uuid, $3::uuid, g.g, g.d, 'Line ' || g.g, g.g, case when g.g % 20 = 0 then 'review' else 'matched' end::public.bank_line_status from g", [o.c, o.acc["1200"], i]);
+      await p.query("insert into public.bank_matches (id, company_id, account_id, kind, amount, created_by) select g.m, $1::uuid, $2::uuid, 'matched', g.g, $3::uuid from g where g.g % 20 <> 0", [o.c, o.acc["1200"], o.u]); await p.query("insert into public.bank_match_lines (company_id, account_id, match_id, line_id) select $1::uuid, $2::uuid, g.m, g.l from g where g.g % 20 <> 0", [o.c, o.acc["1200"]]); await p.query("insert into public.bank_match_entries (company_id, account_id, match_id, journal_id) select $1::uuid, $2::uuid, g.m, g.j from g where g.g % 20 <> 0", [o.c, o.acc["1200"]]); await p.query("commit"); await p.query("analyze");
+    } catch (e) { await p.query("rollback"); throw e; } finally { p.release(); }
+    const A = [o.c, o.acc["1200"]], time = async (n: string, f: () => Promise<unknown>) => { const t = performance.now(); await f(); const ms = Math.round(performance.now() - t); console.error(`  ${n}: ${ms} ms`); expect(ms, n).toBeLessThan(2000); };
+    await time("import 5,000 lines", () => load(o, Array.from({ length: 5000 }, (_, i) => ({ date: "2026-09-01", description: `New ${i}`, amount: 1 + i })))); await time("review page with suggestions", async () => expect((await rows<{ suggest_kind: string }>(o.u, "select * from api.list_bank_lines($1, $2, 'review', 'Line')", A)).filter((x) => x.suggest_kind === "journal")).toHaveLength(50)); await time("match", async () => match(o, [await line(o, "Line 20")], [(await pool.query("select id from public.journals where company_id = $1 and number = 20", [o.c])).rows[0].id]));
+    await time("entries to choose from", async () => rows(o.u, "select * from api.list_bank_entries($1, $2)", [o.c, await line(o, "Line 40")])); await time("bank position", () => rows(o.u, "select * from api.bank_position($1, $2, '2026-08-31')", A)); await time("bank accounts", () => rows(o.u, "select * from api.list_bank_accounts($1)", [o.c]));
+  }, 120_000);
+});

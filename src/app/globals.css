@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --color-bg: var(--bg); --color-ink: var(--ink); --color-soft: var(--soft); --color-line: var(--line); --color-head: var(--head);
+  --color-brand: var(--brand); --color-onbrand: var(--onbrand); --color-pick: var(--pick);
+  --color-bad: var(--bad); --color-badbg: var(--badbg); --color-good: var(--good); --color-goodbg: var(--goodbg);
+}
+/* Change --brand to rebrand the app. */
+:root { color-scheme: light; --bg: #fff; --ink: #171b26; --soft: #5a6275; --line: #d9dde6; --head: #f2f4f8; --brand: #1b3a8a; --onbrand: #fff; --pick: #e9eefb; --bad: #a81e1e; --badbg: #fdeceb; --good: #17663a; --goodbg: #e2f4e8; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg: #12151c; --ink: #e8eaf0; --soft: #a3abbd; --line: #303646; --head: #1b202b; --brand: #9db7ff; --onbrand: #10172b; --pick: #1f2a48; --bad: #ff9d95; --badbg: #3a1c1c; --good: #8fd6a8; --goodbg: #173323; }
+}
+@layer base {
+  body { @apply bg-bg text-ink text-[15px] leading-normal; font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+}

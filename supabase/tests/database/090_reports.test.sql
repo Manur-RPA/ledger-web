@@ -1,0 +1,27 @@
+-- Hand-worked figures over two year ends. The year starts on 1 April.
+begin; set local search_path = extensions, public; select no_plan();
+create temp table t as select tests.new_user('ann@a.test') ann, null::uuid c; update t set c = tests.new_company(ann, 'Alpha');
+select is(tests.post(ann, c, '2024-06-01', '1200:100000:0', '3000:0:100000'), 'posted', 'capital') from t;
+select is(tests.post(ann, c, '2025-03-31', '1200:50000:0', '4000:0:50000'), 'posted', 'sale on the last day of year 1') from t;
+select is(tests.post(ann, c, '2025-04-01', '7100:20000:0', '1200:0:20000'), 'posted', 'rent on the first day of year 2') from t;
+select is(tests.post(ann, c, '2025-09-01', '1200:30000:0', '4000:0:30000'), 'posted', 'sale in year 2') from t;
+select is(tests.post(ann, c, '2026-04-01', '7100:1000:0', '1200:0:1000'), 'posted', 'rent in year 3') from t;
+create function pg_temp.tb(d text) returns text language sql as $$ select tests.val(ann, format('select string_agg(code || ''='' || debit - credit, '' '' order by code) from api.trial_balance(%L, %L)', c, d)) from t $$;
+select is(pg_temp.tb('2025-03-31'), '1200=150000 3000=-100000 4000=-50000', 'last day of year 1: the sale is this year''s income');
+select is(pg_temp.tb('2025-04-01'), '1200=130000 3000=-100000 3100=-50000 7100=20000', 'next day: last year''s profit is in retained earnings');
+select is(pg_temp.tb('2026-03-31'), '1200=160000 3000=-100000 3100=-50000 4000=-30000 7100=20000', 'end of year 2');
+select is(pg_temp.tb('2026-04-01'), '1200=159000 3000=-100000 3100=-60000 7100=1000', 'start of year 3');
+select is(pg_temp.tb('2024-05-31'), null, 'before anything happened');
+select is(tests.val(ann, format('select sum(debit) - sum(credit) from api.trial_balance(%L, %L)', c, d)), '0', 'debits equal credits on ' || d) from t, unnest(array['2024-06-01', '2025-03-31', '2025-04-01', '2026-03-31', '2026-04-01']) d;
+create function pg_temp.gl(f text, d text) returns text language sql as $$ select tests.val(ann, format('select string_agg(concat_ws('' '', code, opening, debits, credits, year_end, closing), '' | '' order by code) from api.general_ledger(%L, %L, %L)', c, f, d)) from t $$;
+select is(pg_temp.gl('2025-04-01', '2026-03-31'), '1200 150000 30000 20000 0 160000 | 3000 -100000 0 0 0 -100000 | 3100 -50000 0 0 0 -50000 | 4000 0 0 30000 0 -30000 | 7100 0 20000 0 0 20000', 'general ledger for one year');
+select is(pg_temp.gl('2025-03-01', '2025-04-30'), '1200 100000 50000 20000 0 130000 | 3000 -100000 0 0 0 -100000 | 3100 0 0 0 -50000 -50000 | 4000 0 0 50000 50000 0 | 7100 0 20000 0 0 20000', 'general ledger across a year end shows the move');
+create function pg_temp.al(code text, f text, d text) returns text language sql as $$ select tests.val(ann, format('select string_agg(concat_ws('' '', entry_date, coalesce(journal_number::text, ''year-end''), debit, credit, balance), '' | '' order by row_no) from api.account_ledger(%L, %L, %L, %L)', c, tests.acc(c, code), f, d)) from t $$;
+select is(pg_temp.al('4000', '2024-04-01', '2026-04-30'), '2025-03-31 2 0 50000 -50000 | 2025-04-01 year-end 50000 0 0 | 2025-09-01 4 0 30000 -30000 | 2026-04-01 year-end 30000 0 0', 'an income account starts each year at zero');
+select is(pg_temp.al('3100', '2024-04-01', '2026-04-30'), '2025-04-01 year-end 0 50000 -50000 | 2026-04-01 year-end 0 10000 -60000', 'retained earnings receive each year''s result');
+select is(pg_temp.al('1200', '2025-04-01', '2025-12-31'), '2025-04-01 3 0 20000 130000 | 2025-09-01 4 30000 0 160000', 'a bank account carries its balance forward');
+select is(tests.val(ann, format('select string_agg(balance::text || ''/'' || total_rows, '','') from api.account_ledger(%L, %L, ''2024-04-01'', ''2026-04-30'', 2, 2)', c, tests.acc(c, '1200'))), '130000/5,160000/5', 'pages keep the running balance') from t;
+select is(tests.try(ann, format('select * from api.general_ledger(%L, ''2025-02-01'', ''2025-01-01'')', c)), 'invalid_input', 'a backwards range is refused') from t;
+select is(tests.val(ann, format('select string_agg(number::text, '','') from api.list_journals(%L, %L)', c, q)), w, 'search for ' || q) from t, (values ('500.00', '2'), ('1,000.00', '1'), ('1000.00', '1'), ('3', '3'), ('TEST', '5,4,3,2,1'), ('%', null)) v(q, w);
+select is(tests.val(ann, format('select string_agg(number::text, '','') from api.list_journals(%L, null, null, null, 4, 2)', c)), '3,2', 'journal pages follow on') from t;
+select * from finish(); rollback;

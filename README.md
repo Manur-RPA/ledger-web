@@ -1,0 +1,10 @@
+# Ledger web app
+
+A UK accounting platform for firms and businesses that manage several companies. **All 5 planned phases are built, and a sixth:** login, companies, roles and the audit log, then the general ledger: accounts, journals, approval, reversals, opening balances, periods, trial balance and general ledger. Phase 3 adds customers, suppliers, invoices, bills, credit notes, expenses, payments and aged reports. Phase 4 adds bank statement import, matching, transfers and reconciliation. Phase 5 adds VAT returns, adjustments, profit and loss, the balance sheet, statements and exports. Phase 6 adds attachments, products and services, payment terms and methods, and QuickBooks list imports.
+
+- Continue in Antigravity: [START-HERE.md](START-HERE.md)
+- Set it up: [docs/setup.md](docs/setup.md)
+- What is done and what was tested: [docs/implementation-progress.md](docs/implementation-progress.md)
+- Limits: [docs/known-limitations.md](docs/known-limitations.md)
+
+Use invented data only until the release checks are complete: real Supabase, a UK VAT specialist, your accountants, and an independent security test.

@@ -1,0 +1,111 @@
+# Progress
+
+| Phase | Status |
+| --- | --- |
+| 1. Foundation | Built and tested here. Waiting for a check on real Supabase, then approval |
+| 2. Accounting engine | Built and tested here. Waiting for a check on real Supabase |
+| 3. Sales and purchases | Built and tested here, except attachments. Waiting for a check on real Supabase |
+| 4. Banking | Built and tested here. Waiting for a check on real Supabase |
+| 5. VAT and reporting | Built and tested here. Waiting for approval, a UK VAT specialist and a check on real Supabase |
+| 6. Lists, imports and attachments | Built and tested here. Waiting for approval and a check on real Supabase |
+
+## Phase 1 results, 28 December 2026
+
+| Check | Result |
+| --- | --- |
+| 8 migrations on an empty Postgres 16 database | Pass |
+| Database rules | 187 of 187 pass |
+| Unit tests and two people at once | 34 of 34 pass |
+| Browser journeys, with a stand-in for Supabase login | 3 of 3 pass |
+| Type check, linter, production build | Pass |
+| 10 security rules broken on purpose | All 10 caught by the tests |
+| Real Supabase login and settings | **Not tested** |
+
+## Phase 2 results, 28 December 2026
+
+These include the Phase 1 tests.
+
+| Check | Result |
+| --- | --- |
+| 15 migrations on an empty Postgres 16 database | Pass |
+| Database rules | 502 of 502 pass |
+| Unit tests, simultaneous use, comparison with the reference engine, 20,000 journals | 72 of 72 pass |
+| Browser journeys, with a stand-in for Supabase login | 4 of 4 pass |
+| Type check, linter, production build | Pass |
+| 24 ledger rules broken on purpose | All 24 caught by the tests |
+| Real Supabase | **Not tested** |
+
+## Phase 3 results, 28 December 2026
+
+These include the Phase 1 and 2 tests.
+
+| Check | Result |
+| --- | --- |
+| 22 migrations on an empty Postgres 16 database | Pass |
+| Database rules | 867 of 867 pass |
+| Unit tests, simultaneous use, comparison with the reference engine, 10,000 invoices | 87 of 87 pass |
+| Browser journeys, with a stand-in for Supabase login | 5 of 5 pass |
+| Type check, linter, production build | Pass |
+| 36 Phase 3 rules broken on purpose | All 36 caught by the tests |
+| Real Supabase | **Not tested** |
+
+## Phase 4 results, 29 December 2026
+
+These include the tests from every earlier phase.
+
+| Check | Result |
+| --- | --- |
+| 27 migrations on an empty Postgres 16 database | Pass |
+| Database rules | 1,170 of 1,170 pass |
+| Unit tests, simultaneous use, 48 random months of banking, 20,000 bank lines | 138 of 138 pass |
+| Browser journeys, with a stand-in for Supabase login | 6 of 6 pass |
+| Type check, linter, production build | Pass |
+| 35 Phase 4 rules broken on purpose | All 35 caught by the tests |
+| Real Supabase | **Not tested** |
+
+## Phase 5 results, 29 December 2026
+
+These include the tests from every earlier phase.
+
+| Check | Result |
+| --- | --- |
+| 32 migrations on an empty Postgres 16 database | Pass |
+| The 5 new migrations on a Phase 4 database with 79 companies and 1,376 journals | Pass |
+| Database rules | 1,481 of 1,481 pass |
+| Unit tests, simultaneous use, comparison with the reference engine, 60,000 journals | 172 of 172 pass |
+| Browser journeys, with a stand-in for Supabase login | 7 of 7 pass |
+| Type check, linter, production build | Pass |
+| 43 Phase 5 rules broken on purpose | 40 caught at first. Tests were added for the other 3, and all are now caught |
+| Real Supabase | **Not tested** |
+| Checked by a UK VAT specialist | **No** |
+
+Problems found and fixed in this phase:
+
+- Reports longer than 1,000 rows would have lost the rest without a warning on Supabase. They are now fetched in parts. This also affected earlier phases, for example aged debtors with over 1,000 customers.
+- A late bank cost without VAT couldn't be recorded once the VAT return was approved. Now it can.
+
+## Phase 6 results, 29 December 2026
+
+These include the tests from every earlier phase.
+
+| Check | Result |
+| --- | --- |
+| 35 migrations on an empty Postgres 16 database | Pass |
+| The 3 new migrations on a Phase 5 database with 130 companies and 22,304 journals | Pass |
+| Database rules | 1,690 of 1,690 pass |
+| Unit tests and simultaneous use | 212 of 212 pass |
+| Browser journeys, with a stand-in for Supabase login | 8 of 8 pass |
+| Type check, linter, production build | Pass |
+| 29 Phase 6 rules broken on purpose | 28 caught at first. A test was added for the other, and all are now caught |
+| A real QuickBooks export of 499 accounts and 249 products, in a throwaway database | All products found their account. None of that data is in this project |
+| Real Supabase | **Not tested** |
+
+Three older browser tests changed: the Accounts page is now called Chart of accounts, payment terms are now a list, and one test now waits for its page to load.
+
+## Before anyone uses it for real
+
+1. Run it on real Supabase and complete the login checks in `docs/setup.md`.
+2. Have a UK VAT specialist answer the questions in `docs/accounting-rules.md`.
+3. Have the accountants compare a real past quarter with the return they filed, using anonymised data.
+4. Agree how returns reach HMRC.
+5. Set up hosting, monitoring, a tested backup restore, an independent security test and a data-protection review.
