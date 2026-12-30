@@ -41,7 +41,7 @@ export function InvitePerson({ company }: { company: string }) {
   return (
     <>
       <ActionForm action={inviteMember} hidden={{ company }} className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_auto] [&>[role]]:sm:col-span-3" onDone={(r) => { setMade(r.data ?? null); setCopied(false); }}>{(busy) => <><Input label="Email" name="email" type="email" required /><Select label="Role" name="role" defaultValue="bookkeeper" options={roleOptions} /><Button disabled={busy}>Create invitation</Button></>}</ActionForm>
-      {made?.link && <Alert><p>Send this link to <strong>{made.email}</strong>. It works once, for that address only, for 7 days. It won&apos;t be shown again.</p><p className="my-2 break-all rounded border border-line bg-bg p-2 text-sm" data-testid="invite-link">{made.link}</p><Button variant="outline" onClick={() => navigator.clipboard.writeText(made.link!).then(() => setCopied(true), () => setCopied(false))}>{copied ? "Copied" : "Copy link"}</Button></Alert>}
+      {made?.link && <Alert><p>{made.emailed === "yes" ? <>We emailed this link to <strong>{made.email}</strong>.</> : <>{made.emailed === "no" && "The email could not be sent. "}Send this link to <strong>{made.email}</strong>.</>} It works once, for that address only, for 7 days. It won&apos;t be shown again.</p><p className="my-2 break-all rounded border border-line bg-bg p-2 text-sm" data-testid="invite-link">{made.link}</p><Button variant="outline" onClick={() => navigator.clipboard.writeText(made.link!).then(() => setCopied(true), () => setCopied(false))}>{copied ? "Copied" : "Copy link"}</Button></Alert>}
     </>
   );
 }

@@ -36,5 +36,5 @@ Do this only when you decide to release. In the Supabase dashboard:
 3. **Login settings:** require email confirmation, set the minimum password length to 12, turn on authenticator-app two-step login, and turn on leaked-password protection if your plan has it.
 4. **Site URL:** set your app's address.
 5. **Email templates:** copy `supabase/templates/confirm.html` and `recovery.html`. The default templates don't work with this app.
-6. **Email sending:** connect your own email provider. The built-in one is for testing.
+6. **Email sending:** connect Resend. See [email.md](email.md). The built-in one is for testing.
 7. Apply the migrations with `supabase db push`, then restore a backup to a spare project once to prove that it works.

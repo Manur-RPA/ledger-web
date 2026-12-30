@@ -1,0 +1,34 @@
+import { APP_NAME } from "@/lib/config";
+import { ukDate } from "@/lib/format";
+import { formatPence, money } from "@/lib/money";
+import type { Doc } from "@/lib/schemas";
+
+export const escape = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const lines = (v: string) => escape(v).replace(/\r?\n/g, "<br>");
+type Party = { name: string; address?: string | null; vat_number?: string | null; payment_details?: string | null };
+type Letter = { heading: string; intro: string[]; facts: [string, string | null | undefined][]; d?: Pick<Doc, "lines" | "net" | "vat" | "total" | "notes">; total?: string; due?: string; pay?: string | null; company: Party; note?: string; button?: [string, string] };
+/** Mail programs ignore most styling, so this uses plain tables with the styles written in. */
+export function letter(l: Letter): { html: string; text: string } {
+  const vat = !!l.company.vat_number, soft = "color:#625a70;", cell = "padding:8px 0;border-top:1px solid #dfdae6;vertical-align:top;", right = "text-align:right;white-space:nowrap;padding-left:12px;", facts = l.facts.filter((x): x is [string, string] => !!x[1]);
+  const row = (a: string, b: string, style = "") => `<tr><td style="${style}">${a}</td><td style="${style}${right}">${b}</td></tr>`;
+  const html = `<!doctype html><html lang="en-GB"><body style="margin:0;background:#f5f3f8;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#241833"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff">
+<tr><td style="padding:20px 28px;background:#2a1a3e;color:#ffffff;font-size:17px;font-weight:bold">${escape(l.company.name)}</td></tr><tr><td style="padding:28px">
+<h1 style="margin:0 0 14px;font-size:22px;line-height:1.25">${escape(l.heading)}</h1>${l.intro.map((p) => `<p style="margin:0 0 14px">${lines(p)}</p>`).join("")}${l.button ? `<p style="margin:20px 0"><a href="${escape(l.button[1])}" style="display:inline-block;background:#f4b12e;color:#2a1a3e;font-weight:bold;text-decoration:none;padding:11px 20px;border-radius:5px">${escape(l.button[0])}</a></p>` : ""}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 18px">${facts.map(([k, v]) => `<tr><td style="${soft}padding:2px 18px 2px 0">${escape(k)}</td><td style="padding:2px 0">${escape(v)}</td></tr>`).join("")}</table>
+${l.d ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${l.d.lines.map((x) => row(`${escape(x.description)}<br><span style="${soft}font-size:13px">${escape(x.quantity)} at ${formatPence(x.unit_price)}${vat ? `, ${escape(x.vat_name)}` : ""}</span>`, formatPence(x.net), cell)).join("")}${vat ? row("Total before VAT", formatPence(l.d.net), cell) + row("VAT", formatPence(l.d.vat), "padding:2px 0;") : ""}</table>` : ""}
+${l.due ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px"><tr><td style="padding:10px 0;font-size:18px;font-weight:bold;border-top:1px solid #241833">${escape(l.total ?? "Total")}</td><td style="padding:10px 0;font-size:18px;font-weight:bold;border-top:1px solid #241833;border-bottom:4px double #241833;${right}">${escape(l.due)}</td></tr></table>` : ""}
+${l.pay ? `<h2 style="margin:24px 0 4px;font-size:15px">How to pay</h2><p style="margin:0">${lines(l.pay)}</p><p style="${soft}margin:8px 0 0;font-size:13px">If these bank details are different from last time, phone us on a number you already have before you pay.</p>` : ""}
+${l.d?.notes ? `<p style="margin:20px 0 0">${lines(l.d.notes)}</p>` : ""}<p style="${soft}margin:28px 0 0;font-size:13px">${lines([l.company.name, l.company.address, vat ? `VAT number ${l.company.vat_number}` : ""].filter(Boolean).join("\n"))}</p></td></tr>
+<tr><td style="${soft}padding:14px 28px;border-top:1px solid #dfdae6;font-size:12px">${escape(l.note ?? `Sent with ${APP_NAME} for ${l.company.name}. If you weren't expecting this, don't pay or reply until you have checked.`)}</td></tr></table></td></tr></table></body></html>`;
+  const text = [l.heading, "", ...l.intro.flatMap((p) => [p, ""]), ...(l.button ? [`${l.button[0]}: ${l.button[1]}`, ""] : []), ...facts.map(([k, v]) => `${k}: ${v}`), "", ...(l.d?.lines.map((x) => `${x.description}: ${x.quantity} at ${formatPence(x.unit_price)} = ${formatPence(x.net)}`) ?? []), ...(l.d && vat ? [`Total before VAT: ${formatPence(l.d.net)}`, `VAT: ${formatPence(l.d.vat)}`] : []), ...(l.due ? [`${l.total ?? "Total"}: ${l.due}`] : []), ...(l.pay ? ["", "How to pay", l.pay] : []), ...(l.d?.notes ? ["", l.d.notes] : []), "", l.company.name, l.company.address ?? "", vat ? `VAT number ${l.company.vat_number}` : ""].join("\n").trim();
+  return { html, text };
+}
+type Record_ = Pick<Doc, "lines" | "net" | "vat" | "total" | "notes" | "reference"> & { number: string; date: string; until?: string; company: Party; contact: string };
+/** What a customer receives for each kind of email. */
+export function recordEmail(kind: "invoice" | "credit_note" | "quote" | "reminder", r: Record_, message: string, left = r.total, late = false) {
+  const who = r.company.name, vat = !!r.company.vat_number, own = message.trim(), facts: [string, string | null | undefined][] = [["Number", r.number], ["Date", ukDate(r.date)], [kind === "quote" ? "Valid until" : "Due", r.until && ukDate(r.until)], ["Your reference", r.reference]], greeting = `Hello ${r.contact},`;
+  const base = { facts, company: r.company, d: r };
+  if (kind === "reminder") return { subject: `Reminder: invoice ${r.number} from ${who}`, ...letter({ ...base, d: undefined, heading: `Invoice ${r.number}`, intro: [greeting, own || `This is a friendly reminder that ${money(left)} is still to pay on this invoice${late ? `. It was due on ${ukDate(r.until!)}` : ""}. If you have already paid, thank you, and please ignore this email.`], total: "Still to pay", due: money(left), pay: r.company.payment_details }) };
+  if (kind === "quote") return { subject: `Quote ${r.number} from ${who}`, ...letter({ ...base, heading: `Quote ${r.number}`, intro: [greeting, own || "Here is the quote you asked for. Reply to this email to accept it or to ask a question."], due: money(r.total) }) };
+  const credit = kind === "credit_note"; return { subject: `${credit ? "Credit note" : "Invoice"} ${r.number} from ${who}`, ...letter({ ...base, facts: credit ? facts.filter(([k]) => k !== "Due") : facts, heading: `${credit ? "Credit note" : vat ? "VAT invoice" : "Invoice"} ${r.number}`, intro: [greeting, own || (credit ? "Here is your credit note." : "Here is your invoice. Thank you for your business.")], total: credit ? "Total credit" : "Total to pay", due: money(r.total), pay: credit ? null : r.company.payment_details }) };
+}

@@ -1,1 +1,3 @@
-export default function Loading() { return <p role="status" className="p-10 text-soft">Loading…</p>; }
+import { Bars } from "@/components/loading-bars";
+
+export default function Loading() { return <div className="mx-auto max-w-4xl p-10"><Bars /></div>; }

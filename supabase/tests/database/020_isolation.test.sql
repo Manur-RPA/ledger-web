@@ -179,6 +179,10 @@ insert into attack select v.* from t, led, trade, bank, vat, lists, seven, (sele
   ('list_bank_rules', format('select * from api.list_bank_rules(%L)', ca), 'not_found'),
   ('preview_bank_rules', format('select * from api.preview_bank_rules(%L, %L)', ca, tests.acc(ca, '1200')), 'not_found'),
   ('apply_bank_rules', format('select api.apply_bank_rules(gen_random_uuid(), %L, %L, false)', ca, tests.acc(ca, '1200')), 'not_found'),
+  ('start_email', format('select api.start_email(gen_random_uuid(), %L, ''invoice'', %L, ''x@y.test'')', ca, trade.inv), 'not_found'),
+  ('finish_email', format('select api.finish_email(gen_random_uuid(), %L, %L, true, ''x'', null)', ca, gen_random_uuid()), 'not_found'),
+  ('list_emails', format('select * from api.list_emails(%L, %L)', ca, trade.inv), 'not_found'),
+  ('home', format('select api.home(%L)', ca), 'not_found'),
   ('accept_invitation', 'select api.accept_invitation(gen_random_uuid(), ''guess'')', 'invitation_invalid')) v;
 select is(tests.try(bob, sql), want, 'another customer cannot use ' || fn) from t, attack;
 select is(tests.try(ann, sql, 'aal1'), 'two_step_required', 'a password alone cannot use ' || fn) from t, attack;
@@ -247,6 +251,7 @@ select is(pg_temp.bobs('select api.save_repeat(KEY, %L, null, null, ''journal'',
 select is(pg_temp.bobs('select api.' || z.f, cb::text, seven.b), 'not_found', 'or its rule reached: ' || z.f) from t, seven, unnest(array['move_bank_rule(KEY, %L, %L, true)', 'delete_bank_rule(KEY, %L, %L)', 'save_bank_rule(KEY, %L, %L, 1, ''{}'')']) z(f);
 select is(pg_temp.bobs('select api.save_bank_rule(KEY, %L, null, null, %L)', cb::text, (jsonb_build_object('name', 'x', 'direction', 'out', 'match_how', 'contains', 'match_text', 'nothing', 'account_id', tests.acc(cb, '7100')) || m)::text), 'account_not_found', 'or its accounts used in one') from t, lateral (values (jsonb_build_object('account_id', tests.acc(ca, '7100'))), (jsonb_build_object('bank_id', tests.acc(ca, '1200')))) v(m);
 select is(pg_temp.bobs('select api.apply_bank_rules(KEY, %L, %L, false)', cb::text, tests.acc(ca, '1200')::text), 'account_not_found', 'or its bank account coded') from t; select is(tests.val(bob, format('select count(*) from public.%I where company_id = %L', x, ca)), '0', 'or its ' || x || ' read') from t, unnest(array['quotes', 'repeats', 'repeat_runs', 'bank_rules']) x;
+select is(pg_temp.bobs('select api.start_email(KEY, %L, %L, %L, ''x@y.test'')', cb::text, z.k, z.r), 'not_found', 'another company''s ' || z.k || ' cannot be emailed') from t, trade, seven, lateral (values ('invoice', trade.inv), ('reminder', trade.inv), ('quote', seven.q)) z(k, r);
 select is((select count(*) from public.journals where company_id = ca), 4::bigint, 'Ann''s ledger is unchanged') from t;
 select is((select name from public.companies where id = ca), 'Alpha', 'Ann''s company is unchanged after all attacks') from t;
 select is((select count(*) from public.company_members where company_id = ca), 1::bigint, 'and has one member') from t;

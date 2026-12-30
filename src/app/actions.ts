@@ -3,7 +3,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { currentUser, requirePassword, requireTwoStep } from "@/lib/auth";
+import { APP_NAME, TERMS_VERSION } from "@/lib/config";
+import { emailReady, sendEmail } from "@/lib/email";
+import { letter } from "@/lib/email-content";
 import { env } from "@/lib/env";
+import { forgive, guard } from "@/lib/guard";
 import { dbFailure, unexpected, type Result } from "@/lib/errors";
 import { safePath } from "@/lib/paths";
 import { codeSchema, companySchema, emailSchema, keySchema, nameSchema, organisationSchema, passwordSchema, roleSchema } from "@/lib/schemas";
@@ -17,7 +21,9 @@ const TOO_MANY = "Too many attempts. Wait a few minutes, then try again.";
 export async function signUp(f: FormData): Promise<Result> {
   const p = z.object({ name: nameSchema, email: emailSchema, password: passwordSchema }).safeParse({ name: str(f, "name"), email: str(f, "email"), password: str(f, "password") });
   if (!p.success) return firstIssue(p.error);
-  const { error } = await (await supabase()).auth.signUp({ email: p.data.email, password: p.data.password, options: { data: { full_name: p.data.name }, emailRedirectTo: `${env().site}/auth/confirm` } });
+  if (f.get("terms") !== "on") return { ok: false, error: "Read and accept the terms and privacy policy to create an account." };
+  const stop = await guard("sign-up", p.data.email); if (stop) return stop;
+  const { error } = await (await supabase()).auth.signUp({ email: p.data.email, password: p.data.password, options: { data: { full_name: p.data.name, terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() }, emailRedirectTo: `${env().site}/auth/confirm` } });
   if (error?.code === "weak_password") return { ok: false, error: "Choose a stronger password." };
   if (error?.status === 429) return { ok: false, error: TOO_MANY };
   if (error && error.code !== "user_already_exists") return unexpected("sign-up", error.code ?? "unknown");
@@ -27,12 +33,20 @@ export async function signUp(f: FormData): Promise<Result> {
 export async function signIn(f: FormData): Promise<Result> {
   const p = z.object({ email: emailSchema, password: z.string().min(1, "Enter your password.") }).safeParse({ email: str(f, "email"), password: str(f, "password") });
   if (!p.success) return firstIssue(p.error);
+  const stop = await guard("sign-in", p.data.email); if (stop) return stop;
   const { error } = await (await supabase()).auth.signInWithPassword(p.data);
   if (error?.status === 429) return { ok: false, error: TOO_MANY };
   if (error?.code === "email_not_confirmed") return { ok: false, error: "Confirm your email address first. Check your inbox for the link." };
   if (error?.code === "invalid_credentials") return { ok: false, error: "The email or password is not right." };
   if (error) return unexpected("sign-in", error.code ?? "unknown");
+  forgive("sign-in", p.data.email);
   redirect(`/two-step?next=${encodeURIComponent(safePath(str(f, "next")))}`);
+}
+/** Sends the confirmation link again. The answer never shows whether the address has an account. */
+export async function resendConfirmation(f: FormData): Promise<Result> {
+  const p = emailSchema.safeParse(str(f, "email")); if (!p.success) return firstIssue(p.error); const stop = await guard("reset", p.data); if (stop) return stop;
+  const { error } = await (await supabase()).auth.resend({ type: "signup", email: p.data, options: { emailRedirectTo: `${env().site}/auth/confirm` } }); if (error?.status === 429) return { ok: false, error: TOO_MANY };
+  return { ok: true, message: "If that address is waiting to be confirmed, we have sent a new link." };
 }
 export async function signOut() {
   await (await supabase()).auth.signOut({ scope: "local" });
@@ -40,6 +54,7 @@ export async function signOut() {
 }
 export async function sendReset(f: FormData): Promise<Result> {
   const p = emailSchema.safeParse(str(f, "email")); if (!p.success) return firstIssue(p.error);
+  const stop = await guard("reset", p.data); if (stop) return stop;
   const { error } = await (await supabase()).auth.resetPasswordForEmail(p.data, { redirectTo: `${env().site}/auth/confirm` });
   if (error?.status === 429) return { ok: false, error: TOO_MANY };
   if (error) return unexpected("password-reset", error.code ?? "unknown");
@@ -76,9 +91,10 @@ export async function startTwoStep(): Promise<Result> {
   return { ok: true, data: { factor: made.data.id, qr: made.data.totp.qr_code, secret: made.data.totp.secret } };
 }
 export async function verifyTwoStep(f: FormData): Promise<Result> {
-  await requirePassword("/two-step");
+  const user = await requirePassword("/two-step");
   const code = codeSchema.safeParse(str(f, "code")), factor = z.uuid().safeParse(str(f, "factor"));
   if (!code.success) return firstIssue(code.error); if (!factor.success) return { ok: false, error: "Reload the page and try again." };
+  const stop = await guard("code", user.id); if (stop) return stop;
   const { error } = await (await supabase()).auth.mfa.challengeAndVerify({ factorId: factor.data, code: code.data });
   if (error?.status === 429) return { ok: false, error: TOO_MANY };
   if (error) return { ok: false, error: "That code is not right. Codes change every 30 seconds, so try the newest one." };
@@ -132,7 +148,10 @@ export async function inviteMember(f: FormData): Promise<Result> {
   revalidatePath(`/c/${p.data.company}/users`);
   if (!token) return { ok: false, error: "This invitation was already created, but its link can't be shown again. Invite the person again to get a new link." };
   // The token goes after #, so browsers never send it to a server or write it to a log.
-  return { ok: true, data: { link: `${env().site}/invite#${token}`, email: p.data.email } };
+  const link = `${env().site}/invite#${token}`; if (!emailReady()) return { ok: true, data: { link, email: p.data.email } };
+  const co = await (await supabase()).from("companies").select("name").eq("id", p.data.company).maybeSingle(), name = String(co.data?.name ?? "a company");
+  const sent = await sendEmail({ to: p.data.email, subject: `You're invited to ${name} on ${APP_NAME}`, key: p.data.key, ...letter({ heading: `Join ${name}`, intro: [`You have been invited to work on ${name} in ${APP_NAME}.`, "The link works once, for this email address only, for 7 days."], button: ["Accept the invitation", link], facts: [], company: { name: APP_NAME }, note: "If you weren't expecting this, you can ignore it." }) });
+  return { ok: true, data: { link, email: p.data.email, emailed: sent.ok ? "yes" : "no" } };
 }
 export async function revokeInvitation(f: FormData): Promise<Result> {
   const p = z.object({ key: keySchema, company: z.uuid(), invitation: z.uuid() }).safeParse({ key: str(f, "key"), company: str(f, "company"), invitation: str(f, "invitation") });

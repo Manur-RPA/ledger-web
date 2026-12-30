@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { z } from "zod";
 import { QuoteActions, QuoteEditor } from "@/components/plan-forms";
+import { Emails } from "@/components/emails";
 import { RecordNav } from "@/components/record-nav";
 import { State } from "@/components/trade-view";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,8 @@ export default async function QuotePage({ params }: { params: Promise<{ company:
     {q.status === "declined" && <Alert tone="bad">The customer declined{q.decision_note ? `: ${q.decision_note}` : "."}</Alert>}{late && free && <Alert>This passed its last valid date. Check the price before you make an invoice.</Alert>}
     {editing && lists ? <QuoteEditor key={q.version} {...lists} quote={q} /> : <><dl className="mb-4 grid gap-3 sm:grid-cols-4">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-sm text-soft">{k}</dt><dd className="whitespace-pre-line break-words">{v}</dd></div>)}</dl>
       <Table head={["Description", ">Quantity", ">Price", ...(off ? [">Discount"] : []), "VAT", ">Net", ">VAT"]}>{q.lines.map((l, i) => <tr key={i}><td>{l.description}</td><td className={num}>{l.quantity}</td><td className={num}>{formatPence(l.unit_price)}</td>{off && <td className={num}>{l.discount_bp ? `${formatPercent(l.discount_bp)}%` : ""}</td>}<td>{l.vat_name}</td><td className={num}>{formatPence(l.net)}</td><td className={num}>{formatPence(l.vat)}</td></tr>)}</Table>
-      <dl className="ml-auto mt-3 max-w-xs">{([["Discount", q.discount_bp ? `${formatPercent(q.discount_bp)}%, included above` : null], ["Net", formatPence(q.net)], ["VAT", formatPence(q.vat)], ["Total", formatPence(q.total)]] as const).filter(([, v]) => v !== null).map(([k, v]) => <div key={k} className={`flex justify-between gap-4 px-3 py-1 ${k === "Total" ? "border-t-2 border-ink font-semibold" : ""}`}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>}
+      <dl className="ml-auto mt-3 max-w-xs">{([["Discount", q.discount_bp ? `${formatPercent(q.discount_bp)}%, included above` : null], ["Net", formatPence(q.net)], ["VAT", formatPence(q.vat)], ["Total", formatPence(q.total)]] as const).filter(([, v]) => v !== null).map(([k, v]) => <div key={k} className={`flex justify-between gap-4 px-3 py-1 ${k === "Total" ? "total-rule font-semibold" : ""}`}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>}
     {edits && <div className="mt-6"><QuoteActions key={q.version} company={c.id} quote={q} today={today()} free={free} /></div>}
+    {q.snapshot && <Emails db={db} company={c.id} record={q.id} contact={q.contact_id} edits={edits} kinds={q.status === "declined" ? [] : ["quote"]} />}
     <H2>History</H2><Table head={["When", "Who", "What"]}>{history.map((h) => <tr key={h.id}><td className="whitespace-nowrap">{ukTime(h.occurred_at)}</td><td>{h.actor_name}</td><td>{h.action === "quote_to_invoice" ? "Made an invoice" : h.status ? STEPS[h.status] ?? h.status : "Edited"}{h.reason && <span className="text-soft">: {h.reason}</span>}</td></tr>)}</Table></>;
 }

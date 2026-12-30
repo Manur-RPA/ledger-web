@@ -33,6 +33,12 @@ Deploying, pushing, deleting files or data, resetting any database that isn't a 
 - Never edit a migration that exists. Add a new one.
 - Supabase returns at most 1,000 rows and doesn't say so. Read long lists with `report()` or `getAccounts()`, which fetch every page.
 
+## Look and words
+
+- Follow `docs/design.md`. Three colours, each with one job. Marigold only for the next step. Use the tokens in `src/app/globals.css`, never a new colour.
+- Movement must respect "reduce motion". No false urgency, invented reviews or numbers, or claims the app can't keep. Never say that HMRC recognises it.
+- The legal pages are drafts. Don't remove the draft notice or fill the gaps with guesses. The owner and a solicitor decide.
+
 ## Tests
 
 - Add every new function to the attack list in `supabase/tests/database/020_isolation.test.sql`. The tests fail if you don't.

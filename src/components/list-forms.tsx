@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { importList, saveItem, saveMethod, saveTerm, setPaymentDetails, type Imported } from "@/app/list-actions";
 import { ActionForm } from "@/components/action-form";
+import { useEarlyFile } from "@/components/use-early-file";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
 import { Alert, H2, Table, Tag } from "@/components/ui/misc";
@@ -27,9 +28,10 @@ const SAYS = { new: ["Will be added", "pick"], exists: ["Already here", "info"],
 export function ImportForm({ company, kind, vat }: { company: string; kind: "accounts" | "items"; vat?: VatCode[] }) {
   const [text, setText] = useState(""), [name, setName] = useState(""), [rate, setRate] = useState(""), [seen, setSeen] = useState<Extract<Imported, { ok: true }> | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false), [done, setDone] = useState<number | null>(null), key = useRef("");
   const ask = async (t: string, r: string, save: boolean) => { setBusy(true); setError(""); try { if (!save || !key.current) key.current = crypto.randomUUID(); const x = await importList(company, kind, t, r, save, key.current); if (!x.ok) { setError(x.error); if (!save) setSeen(null); } else if (save) { setDone(x.result.added); setSeen(null); } else setSeen(x); } catch { setError("The connection dropped. Try again. It is safe to press the button twice."); } finally { setBusy(false); } };
+  const take = async (f?: File) => { setDone(null); setSeen(null); setError(""); if (!f) return; if (f.size > 2_000_000) { setError("The file is larger than 2 MB."); return; } const t = await f.text(); setText(t); setName(f.name); await ask(t, rate, false); }, early = useEarlyFile((f) => void take(f[0]));
   const word = kind === "accounts" ? "accounts" : "products and services", count = (k: string) => seen?.result.rows.filter((x) => x.result === k).length ?? 0;
   return <div>
-    <Input label="CSV file" type="file" accept=".csv,text/csv" disabled={busy} wrap="max-w-md" hint="Export the list from QuickBooks, then save it as CSV." onChange={async (e) => { const f = e.target.files?.[0]; setDone(null); setSeen(null); setError(""); if (!f) return; if (f.size > 2_000_000) { setError("The file is larger than 2 MB."); return; } const t = await f.text(); setText(t); setName(f.name); await ask(t, rate, false); }} />
+    <Input label="CSV file" type="file" accept=".csv,text/csv" disabled={busy} wrap="max-w-md" hint="Export the list from QuickBooks, then save it as CSV." ref={early} onChange={(e) => void take(e.target.files?.[0])} />
     {kind === "items" && vat && <Select label="VAT on sales and purchases" value={rate} wrap="mt-3 max-w-md" hint="Applies to every new row, except money held for someone else, which has no VAT. You can change each one later." options={[["", "Leave empty"], ...vat.map((v): [string, string] => [v.code, v.name])]} onChange={(e) => { setRate(e.target.value); if (text && seen) void ask(text, e.target.value, false); }} />}
     {busy && <p role="status" className="mt-3 text-soft">Working…</p>}{error && <Alert tone="bad">{error}</Alert>}{done !== null && <Alert tone="good">Added {done} {word}.</Alert>}
     {seen && <><H2>{name}</H2><p className="mb-3">Will be added: {count("new")}. Already here: {count("exists")}.{count("joined") ? ` Will use an account this app already needs: ${count("joined")}.` : ""}{count("problem") ? ` Can't be read, so left out: ${count("problem")}.` : ""}{seen.skipped.length ? ` Used only by QuickBooks, so left out: ${seen.skipped.join(", ")}.` : ""}</p>{count("new") > 0 && <Button type="button" className="mb-4" disabled={busy} onClick={() => ask(text, rate, true)}>Import {count("new")} {word}</Button>}

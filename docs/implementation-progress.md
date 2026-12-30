@@ -8,7 +8,8 @@
 | 4. Banking | Built and tested here. Waiting for a check on real Supabase |
 | 5. VAT and reporting | Built and tested here. Waiting for approval, a UK VAT specialist and a check on real Supabase |
 | 6. Lists, imports and attachments | Built and tested here. Waiting for a check on real Supabase |
-| 7. Quotes, repeating entries and bank rules | Built and tested here. Waiting for approval and a check on real Supabase |
+| 7. Quotes, repeating entries and bank rules | Built and tested here. Waiting for a check on real Supabase |
+| 8. New look, website, email and stronger sign-in | Built and tested here. Waiting for approval, a real Resend account, a solicitor and a check on real Supabase |
 
 ## Phase 1 results, 28 December 2026
 
@@ -121,10 +122,29 @@ These include the tests from every earlier phase.
 
 No older test changed. Two companies made only for speed tests fail the books check in both phases, because those tests put rows straight into the tables.
 
+## Phase 8 results, 30 December 2026
+
+These include the tests from every earlier phase.
+
+| Check | Result |
+| --- | --- |
+| 39 migrations on an empty Postgres 16 database | Pass |
+| Database rules | 2,036 of 2,036 pass |
+| Unit tests and simultaneous use | 228 of 228 pass |
+| Browser journeys, with stand-ins for Supabase login and Resend | 11 of 11 pass |
+| Type check, linter, production build | Pass |
+| 15 email and home page rules broken on purpose | All caught |
+| Limits at their real settings | The 11th sign-in attempt and the 601st request in a minute were refused, others were still served, and faked addresses didn't help |
+| Website pages on a phone, dead links, reduced movement | Pass |
+| Real Supabase, real Resend | **Not tested** |
+
+Tests from earlier phases changed in three ways: sign-up now ticks the terms, a company opens on Home instead of Invoices, and the Email box on sign-up is found by its exact name.
+
 ## Before anyone uses it for real
 
-1. Run it on real Supabase and complete the login checks in `docs/setup.md`.
-2. Have a UK VAT specialist answer the questions in `docs/accounting-rules.md`.
-3. Have the accountants compare a real past quarter with the return they filed, using anonymised data.
-4. Agree how returns reach HMRC.
-5. Set up hosting, monitoring, a tested backup restore, an independent security test and a data-protection review.
+1. Have a solicitor check the terms, privacy policy, cookies and data processing pages. Fill in `OPERATOR` in `src/lib/config.ts`, set a price, then set `LAUNCHED` to true.
+2. Run it on real Supabase and complete the login checks in `docs/setup.md`.
+3. Have a UK VAT specialist answer the questions in `docs/accounting-rules.md`.
+4. Have the accountants compare a real past quarter with the return they filed, using anonymised data.
+5. Agree how returns reach HMRC.
+6. Set up hosting, monitoring, a tested backup restore, an independent security test and a data-protection review.

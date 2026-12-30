@@ -14,7 +14,7 @@ test("lists, imports, attachments, terms, methods and moving between pages", asy
   const ann = await open(browser), kim = await open(browser); let base = "", invoice = "";
   await test.step("set up", async () => {
     await signUp(ann, "Ann Owner", "ann@lists.test"); await signUp(kim, "Kim Bookkeeper", "kim@lists.test"); await ann.getByLabel("Organisation name").fill("List Co"); await btn(ann, "Continue").click(); await ann.getByLabel("Company name").fill("List Ltd"); await ann.getByLabel("VAT number").fill("GB123456789"); await btn(ann, "Create company").click(); await h1(ann, "Company settings"); base = /^\/c\/[^/]+/.exec(new URL(ann.url()).pathname)![0];
-    await ann.goto(`${base}/users`); await ann.getByLabel("Email", { exact: true }).fill("kim@lists.test"); await btn(ann, "Create invitation").click(); await kim.goto(await ann.getByTestId("invite-link").innerText()); await btn(kim, "Accept invitation").click(); await h1(kim, "Invoices");
+    await ann.goto(`${base}/users`); await ann.getByLabel("Email", { exact: true }).fill("kim@lists.test"); await btn(ann, "Create invitation").click(); await kim.goto(await ann.getByTestId("invite-link").innerText()); await btn(kim, "Accept invitation").click(); await h1(kim, "Home");
   });
   await test.step("import the chart of accounts, then the products", async () => {
     await link(ann, "Chart of accounts").click(); await link(ann, "Import").click(); await ann.getByLabel("CSV file").setInputFiles(file("wrong.csv", "a,b\n1,2")); await expect(ann.getByRole("alert").filter({ hasText: "doesn't look like a chart of accounts" })).toBeVisible();

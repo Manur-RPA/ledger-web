@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { allocate, approveDocument, deleteContact, deleteDocument, previewDocument, recordPayment, recordRefund, rejectDocument, removeAllocation, reversePayment, saveContact, saveDocument, saveOpeningItem, voidDocument, withdrawDocument, writeOff, type Preview } from "@/app/trade-actions";
 import { ActionForm } from "@/components/action-form";
+import { useEarlyFile } from "@/components/use-early-file";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
 import { num, Table } from "@/components/ui/misc";
@@ -15,7 +16,7 @@ const uk = (v: string) => v.split("-").reverse().join("/");
 /** A button that opens a small form below it. */
 export function Reveal({ label, danger, children }: { label: string; danger?: boolean; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
-  return open ? <div className="w-full max-w-2xl rounded-md border border-line p-4">{children(() => setOpen(false))}</div> : <Button type="button" variant={danger ? "danger" : "outline"} onClick={() => setOpen(true)}>{label}…</Button>;
+  return open ? <div className="opens w-full max-w-2xl rounded-md border border-line p-4">{children(() => setOpen(false))}</div> : <Button type="button" variant={danger ? "danger" : "outline"} onClick={() => setOpen(true)}>{label}…</Button>;
 }
 export const Foot = ({ busy, label, close, danger }: { busy: boolean; label: string; close: () => void; danger?: boolean }) => <div className="mt-3 flex gap-2.5"><Button variant={danger ? "danger" : "default"} disabled={busy}>{label}</Button><Button type="button" variant="outline" onClick={close}>Cancel</Button></div>;
 /** Enter moves on instead of approving or paying. Only the buttons do that. */
@@ -39,7 +40,7 @@ export function ContactForm({ company, contact: c, side, limits, terms }: { term
 /* ---------- documents ---------- */
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 type Row = { item: string; n: number; description: string; quantity: string; price: string; discount: string; account: string; vat: string };
-const cell = "mt-1 block w-full min-h-9 rounded-[4px] border border-line bg-bg px-2 text-[15px] text-ink max-sm:min-h-11 max-sm:text-base lg:mt-0", small = "text-sm text-soft lg:[&>span]:sr-only";
+const cell = "field mt-1 block w-full min-h-9 rounded-[4px] border border-line bg-bg px-2 text-[15px] text-ink max-sm:min-h-11 max-sm:text-base lg:mt-0", small = "text-sm text-soft lg:[&>span]:sr-only";
 export type DocStart = Partial<Pick<Doc, "contact_id" | "original_id" | "includes_vat" | "discount_bp" | "delivery_address" | "doc_date" | "reference" | "notes">> & { lines?: Pick<Doc["lines"][number], "item_id" | "description" | "quantity" | "unit_price" | "discount_bp" | "account_id" | "vat_code">[]; terms_days?: string };
 /** The same editor for something that isn't posted, such as a quote. Fields that only a real document has are left out. */
 export type EditAs = { save: (f: FormData) => Promise<Result>; hidden: Record<string, string>; date: string | null; beside?: ReactNode; extra?: ReactNode; buttons: [string, string][]; notes: string };
@@ -51,7 +52,7 @@ export function DocumentEditor({ company, type, accounts, contacts, vat, items, 
   useEffect(() => { let live = true; const t = setTimeout(async () => { setStale(true); try { const p = await previewDocument(company, type, raw); if (live) setShown(p); } catch { if (live) setShown(null); } finally { if (live) setStale(false); } }, 400); return () => { live = false; clearTimeout(t); }; }, [company, type, raw]);
   const set = (x: Partial<typeof v>) => setV((o) => ({ ...o, ...x })), line = (n: number, x: Partial<Row>) => setRows((r) => r.map((y) => (y.n === n ? { ...y, ...x } : y))), bind = (k: Exclude<keyof typeof v, "includes_vat">) => ({ value: v[k], onChange: (e: { target: { value: string } }) => set({ [k]: e.target.value }) });
   const used = new Set(rows.map((r) => r.account)), fits = accounts.filter((a) => !a.system_key && !a.is_bank && (a.is_active || used.has(a.id)) && (sale ? a.type === "income" || a.type === "liability" : a.type === "expense" || a.type === "asset" || a.type === "liability")), order: Subtype[] = sale ? ["income", "other_income", "current_liability", "long_term_liability"] : ["cost_of_sales", "operating_expense", "other_expense", "fixed_asset", "current_asset", "current_liability", "long_term_liability"], filled = rows.filter((r) => [r.description, r.price, r.account].some((x) => x.trim()));
-  const router = useRouter(), [files, setFiles] = useState<File[]>([]);
+  const router = useRouter(), [files, setFiles] = useState<File[]>([]), early = useEarlyFile((f) => setFiles([...f]));
   /** Fills a line from a product. It only fills what the product has, so nothing typed is lost for no reason. */
   const choose = (n: number, id: string) => { const i = items.find((x) => x.id === id), [text, price, account, rate] = !i ? [] : sale ? [i.sales_description, i.sales_price, i.sales_account_id, i.sales_vat] : [i.purchase_description, i.purchase_price, i.purchase_account_id, i.purchase_vat]; line(n, { item: id, ...(i ? { description: text ?? i.name } : {}), ...(price != null ? { price: formatPence(price) } : {}), ...(account && fits.some((a) => a.id === account) ? { account } : {}), ...(rate && vat.some((x) => x.code === rate) ? { vat: rate } : {}) }); };
   const save = async (f: FormData) => { if (!files.length) return saveDocument(f); f.set("stay", "1"); const r = await saveDocument(f); if (!r.ok || !r.data?.id) return r; const failed = await sendFiles(company, "document", r.data.id, files); router.push(`${r.data.path}${failed.length ? "?files=failed" : ""}`); router.refresh(); return { ok: true as const }; };
@@ -80,10 +81,10 @@ export function DocumentEditor({ company, type, accounts, contacts, vat, items, 
         </fieldset>)}
       </div>
       <div className="mt-3 flex flex-wrap items-start gap-4"><Button type="button" variant="outline" onClick={() => setRows((r) => [...r, blank(next.current++)])}>Add line</Button><Checkbox label="Prices include VAT" checked={v.includes_vat} onChange={(e) => set({ includes_vat: e.target.checked })} />
-        <dl className="ml-auto w-full max-w-xs" aria-live="polite" aria-busy={stale}>{([["Net", shown?.net], ["VAT", shown?.vat], ["Total", shown?.total]] as const).map(([k, n]) => <div key={k} className={`flex justify-between px-3 py-1 ${k === "Total" ? "border-t-2 border-ink font-semibold" : ""}`}><dt>{k}</dt><dd data-testid={`preview-${k.toLowerCase()}`}>{n === undefined ? "–" : formatPence(n)}</dd></div>)}</dl></div>
+        <dl className="ml-auto w-full max-w-xs" aria-live="polite" aria-busy={stale}>{([["Net", shown?.net], ["VAT", shown?.vat], ["Total", shown?.total]] as const).map(([k, n]) => <div key={k} className={`flex justify-between px-3 py-1 ${k === "Total" ? "total-rule font-semibold" : ""}`}><dt>{k}</dt><dd key={n} className="changed px-1" data-testid={`preview-${k.toLowerCase()}`}>{n === undefined ? "–" : formatPence(n)}</dd></div>)}</dl></div>
       <details className="mt-4 rounded-md border border-line px-4 py-2.5" open={!!(v.tax_point || v.notes || v.delivery_address || v.discount || v.vat_adjustment)}><summary className="cursor-pointer">{as ? "Discount and notes" : "Tax point, discount and notes"}</summary><div className="grid gap-3 py-3 sm:grid-cols-2">{!as && <Input label="Tax point (if different from the date)" type="date" {...bind("tax_point")} />}<Input label="Discount on everything (%)" inputMode="decimal" {...bind("discount")} />{!sale && !as && <Input label="VAT adjustment (£)" {...bind("vat_adjustment")} hint="Up to £1.00, to match the supplier's rounding. Use a minus to reduce VAT." />}{type === "invoice" && <Textarea label="Delivery address (if different)" {...bind("delivery_address")} maxLength={500} />}<Textarea label={as ? as.notes : sale ? `Notes (shown on the ${D.name.toLowerCase()})` : "Notes"} {...bind("notes")} maxLength={1000} /></div></details>
       {type === "invoice" && canExceed && !as && <div className="mt-3"><Checkbox label="Allow this invoice to go over the customer's credit limit" name="over_limit" defaultChecked={doc?.over_limit} /></div>}
-      {!doc && !as && <Input label={`Attach files, such as the ${sale ? "timesheet or order" : "bill or receipt"} (optional)`} type="file" multiple accept={ACCEPT} hint="PDF, JPG, PNG, WebP, Excel, Word, CSV or text. Up to 10 MB each. They are added when you save." wrap="mt-4 max-w-xl" onChange={(e) => setFiles([...(e.target.files ?? [])])} />}
+      {!doc && !as && <Input label={`Attach files, such as the ${sale ? "timesheet or order" : "bill or receipt"} (optional)`} type="file" ref={early} multiple accept={ACCEPT} hint="PDF, JPG, PNG, WebP, Excel, Word, CSV or text. Up to 10 MB each. They are added when you save." wrap="mt-4 max-w-xl" onChange={(e) => setFiles([...(e.target.files ?? [])])} />}
       <div className="mt-4 flex flex-wrap gap-2.5">{(as?.buttons ?? [["approve", `Approve ${D.name.toLowerCase()}`], ["save", "Save draft"]]).map(([k, t], i) => <Button key={k} name="intent" value={k} variant={i ? "outline" : "default"} disabled={busy}>{busy && !i ? "Saving…" : t}</Button>)}</div>
     </NoEnter>}</ActionForm>
   );

@@ -8,7 +8,7 @@ import pg from "pg";
 const PORT = 54421, SECRET = randomBytes(32), db = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL ?? "postgres://postgres@127.0.0.1:54329/ledger_e2e", max: 8 });
 pg.types.setTypeParser(20, Number); pg.types.setTypeParser(1082, String);
 const b64 = (v) => Buffer.from(v).toString("base64url"), sign = (s) => createHmac("sha256", SECRET).update(s).digest("base64url");
-const refresh = new Map(), sessions = new Map(), factors = new Map(), mail = [], links = new Map(), last = { down: 0 };
+const refresh = new Map(), sessions = new Map(), factors = new Map(), mail = [], sent = new Map(), links = new Map(), last = { down: 0 };
 const hash = (p, salt = randomBytes(16)) => `${salt.toString("hex")}:${scryptSync(p, salt, 32).toString("hex")}`;
 const same = (p, h) => { const [s, k] = h.split(":"); return timingSafeEqual(scryptSync(p, Buffer.from(s, "hex"), 32), Buffer.from(k, "hex")); };
 const A32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -30,6 +30,7 @@ async function auth(req, path, body, url) {
   if (path === "/token") { const r = refresh.get(body.refresh_token); if (!r || !sessions.has(r.sid)) throw new Oops(400, "refresh_token_not_found"); refresh.delete(body.refresh_token); return session(await byId(r.id), r.aal, r.sid); }
   if (path === "/verify") { const l = links.get(body.token_hash); if (!l || l.kind !== body.type) throw new Oops(403, "otp_expired"); links.delete(body.token_hash); await db.query("update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1", [l.id]); return session(await byId(l.id)); }
   if (path === "/recover") { const u = await byEmail(body.email.toLowerCase()); if (u) send("recovery", u); return {}; }
+  if (path === "/resend") { const u = await byEmail(body.email.toLowerCase()); if (u && !u.email_confirmed_at) send("email", u); return {}; }
   if (path === "/logout") { if (c) for (const [s, u] of sessions) if (u === c.sub && (url.searchParams.get("scope") === "others" ? s !== c.session_id : s === c.session_id)) sessions.delete(s); return null; }
   if (path === "/user" && req.method === "GET") return pub(await user());
   if (path === "/user") { const u = await user(); if ((factors.get(u.id) ?? []).some((f) => f.status === "verified") && c.aal !== "aal2") throw new Oops(401, "insufficient_aal"); if (same(body.password, u.encrypted_password)) throw new Oops(422, "same_password"); await db.query("update auth.users set encrypted_password = $2 where id = $1", [u.id, hash(body.password)]); return pub(u); }
@@ -57,6 +58,9 @@ http.createServer(async (req, res) => {
   let raw = ""; for await (const x of req) raw += x; const body = raw ? JSON.parse(raw) : {};
   try {
     if (url.pathname === "/_test/mail") return reply(200, mail);
+    if (url.pathname === "/_test/sent") return reply(200, [...sent.values()]);
+    /* A stand-in for Resend. It refuses anything to "refuse@", and sends each key once. */
+    if (url.pathname === "/resend/emails") { if (req.headers.authorization !== "Bearer re_test_key_only") return reply(401, {}); if (body.to[0].startsWith("refuse@")) return reply(422, {}); const k = req.headers["idempotency-key"], old = sent.get(k); if (old) return reply(200, { id: old.id }); const m = { id: `re_${sent.size + 1}`, ...body }; sent.set(k, m); return reply(200, { id: m.id }); }
     if (url.pathname === "/_test/down") { last.down = body.requests; return reply(200, {}); }
     if (url.pathname.startsWith("/auth/v1")) { const v = await auth(req, url.pathname.slice(8), body, url); return reply(v === null ? 204 : 200, v); }
     if (url.pathname.startsWith("/rest/v1")) { const v = await rest(req, url.pathname.slice(8), body, url); if (url.pathname.includes("/rpc/") && last.down > 0) { last.down--; req.socket.destroy(); return; } if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) return v.length === 1 ? reply(200, v[0]) : reply(406, { code: "PGRST116", details: `The result contains ${v.length} rows`, message: "Cannot coerce the result to a single JSON object" }); return reply(200, v); }

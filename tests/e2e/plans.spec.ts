@@ -12,7 +12,7 @@ test("quotes, repeating entries, self-reversing journals and bank rules", async 
   const ann = await open(browser), kim = await open(browser); let base = "";
   await test.step("set up", async () => {
     await signUp(ann, "Ann Owner", "ann@plans.test"); await signUp(kim, "Kim Bookkeeper", "kim@plans.test"); await ann.getByLabel("Organisation name").fill("Plan Co"); await btn(ann, "Continue").click(); await ann.getByLabel("Company name").fill("Plan Ltd"); await ann.getByLabel("VAT number").fill("GB123456789"); await btn(ann, "Create company").click(); await h1(ann, "Company settings"); base = /^\/c\/[^/]+/.exec(new URL(ann.url()).pathname)![0];
-    await ann.goto(`${base}/users`); await ann.getByLabel("Email", { exact: true }).fill("kim@plans.test"); await btn(ann, "Create invitation").click(); await kim.goto(await ann.getByTestId("invite-link").innerText()); await btn(kim, "Accept invitation").click(); await h1(kim, "Invoices");
+    await ann.goto(`${base}/users`); await ann.getByLabel("Email", { exact: true }).fill("kim@plans.test"); await btn(ann, "Create invitation").click(); await kim.goto(await ann.getByTestId("invite-link").innerText()); await btn(kim, "Accept invitation").click(); await h1(kim, "Home");
     for (const [name, side] of [["Harbour Cafe", "sales"], ["Landlord Ltd", "purchases"]]) { await kim.goto(`${base}/contacts/new?side=${side}`); await kim.getByLabel("Name", { exact: true }).fill(name!); await btn(kim, "Save contact").click(); await h1(kim, name!); }
   });
   await test.step("a quote is sent, printed, accepted and becomes one draft invoice", async () => {

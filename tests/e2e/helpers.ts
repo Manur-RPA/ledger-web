@@ -10,7 +10,7 @@ export function totp(secret: string) { const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ2345
 export async function link(to: string, type: string) { const all = (await (await fetch(`${STAND_IN}/_test/mail`)).json()) as { to: string; type: string; token_hash: string }[]; return `/auth/confirm?token_hash=${all.filter((m) => m.to === to && m.type === type).at(-1)!.token_hash}&type=${type}`; }
 export const h1 = (p: Page, t: string | RegExp) => expect(p.locator("h1")).toHaveText(t), btn = (p: Page, n: string | RegExp) => p.getByRole("button", { name: n, exact: true });
 export async function signUp(p: Page, name: string, email: string) {
-  await p.goto("/signup"); await p.getByLabel("Your name").fill(name); await p.getByLabel("Email").fill(email); await p.getByLabel("Password").fill(PASS); await btn(p, "Create account").click(); await expect(p.getByRole("status")).toContainText("Check your email");
+  await p.goto("/signup"); await p.getByLabel("Your name").fill(name); await p.getByLabel("Email", { exact: true }).fill(email); await p.getByLabel("Password").fill(PASS); await p.getByRole("checkbox", { name: /I accept the terms/ }).check(); await btn(p, "Create account").click(); await expect(p.getByRole("status").filter({ hasText: "email" })).toContainText("Check your email");
   await p.goto(await link(email, "email")); await btn(p, "Continue").click(); await h1(p, "Two-step login"); await btn(p, "Set up two-step login").click(); const secret = await p.getByTestId("secret").innerText();
   await p.getByLabel("6-digit code").fill("000000"); await btn(p, "Verify").click(); await expect(p.getByRole("alert").first()).toContainText("not right"); await p.getByLabel("6-digit code").fill(totp(secret)); await btn(p, "Verify").click(); await h1(p, "Welcome"); return secret;
 }

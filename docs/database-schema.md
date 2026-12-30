@@ -82,3 +82,7 @@ Financial statements have no tables. They are added up from journal lines each t
 | `bank_rules` | Words to look for and the account to use | Tried in order of `position` |
 
 `journal_drafts.reverse_on` is the date of a journal's own reversal. `bank_matches.rule_id` is the rule that coded a line.
+
+## Email (Phase 8)
+
+`email_log` has one row for each email to a customer: which record, which address, who sent it and whether Resend accepted it. The message isn't kept.

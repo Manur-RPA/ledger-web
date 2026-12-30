@@ -10,7 +10,7 @@ import { MONTH_HINT } from "@/lib/config";
 import { CONTROLLED, SUBTYPES, TAX, type Account, type Draft, type Subtype } from "@/lib/schemas";
 
 type Row = { n: number; account: string; note: string; debit: string; credit: string };
-const cell = "block w-full min-h-9 rounded-[4px] border border-line bg-transparent px-2 focus:border-brand max-sm:min-h-11 max-sm:text-base";
+const cell = "field block w-full min-h-9 rounded-[4px] border border-line bg-transparent px-2 focus:border-brand max-sm:min-h-11 max-sm:text-base";
 const amount = (v: string) => (v.trim() ? parsePence(v) : 0);
 
 /** The totals here are a preview. The database works them out again before anything posts. */
@@ -34,7 +34,7 @@ export function JournalEditor({ company, accounts, draft, kind, date, as }: { as
           <td className="text-center"><Button type="button" variant="link" aria-label={`Remove line ${i + 1}`} onClick={() => setRows((x) => (x.length > 2 ? x.filter((y) => y.n !== r.n) : x.map((y) => (y.n === r.n ? blank() : y))))}>Remove</Button></td>
         </tr>)}</tbody>
       </table></div>
-      <div className="mt-3 flex flex-wrap items-start gap-4"><Button type="button" variant="outline" onClick={add}>Add line</Button><dl className="ml-auto w-full max-w-xs" aria-live="polite">{([["Debits", dr], ["Credits", cr], ["Difference", Math.abs(dr - cr)]] as const).map(([k, v]) => <div key={k} className={`flex justify-between px-3 py-1 ${k === "Difference" ? `border-t-2 border-ink font-semibold ${v ? "text-bad" : "text-good"}` : ""}`}><dt>{k}</dt><dd>{formatPence(v)}</dd></div>)}</dl></div>
+      <div className="mt-3 flex flex-wrap items-start gap-4"><Button type="button" variant="outline" onClick={add}>Add line</Button><dl className="ml-auto w-full max-w-xs" aria-live="polite">{([["Debits", dr], ["Credits", cr], ["Difference", Math.abs(dr - cr)]] as const).map(([k, v]) => <div key={k} className={`flex justify-between px-3 py-1 ${k === "Difference" ? `total-rule font-semibold ${v ? "text-bad" : "text-good"}` : ""}`}><dt>{k}</dt><dd><span className={k === "Difference" && !v && dr > 0 ? "double-rule" : undefined}>{formatPence(v)}</span></dd></div>)}</dl></div>
       {kind === "manual" && !as && <Input label="Reverse it on (optional)" name="reverse_on" type="date" defaultValue={draft?.reverse_on ?? ""} hint="For a month-end accrual, choose the first day of the next month. The reversal posts at the same time as the journal, with this later date." wrap="mt-4 max-w-md" />}
       <div className="mt-4 flex flex-wrap gap-2.5">{as ? <Button disabled={busy}>{busy ? "Saving…" : as.button}</Button> : <><Button name="intent" value="post" disabled={busy}>{busy ? "Saving…" : kind === "opening" ? "Post opening balances" : "Post journal"}</Button><Button name="intent" value="save" variant="outline" disabled={busy}>Save draft</Button></>}</div>
     </div>}</ActionForm>

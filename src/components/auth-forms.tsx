@@ -3,20 +3,28 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { acceptInvitation, confirmLink, resetPassword, sendReset, signIn, signUp, startTwoStep, verifyTwoStep } from "@/app/actions";
+import { acceptInvitation, confirmLink, resendConfirmation, resetPassword, sendReset, signIn, signUp, startTwoStep, verifyTwoStep } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/field";
+import { Checkbox, Input } from "@/components/ui/field";
 import { Alert } from "@/components/ui/misc";
 
-const Go = ({ busy, children }: { busy: boolean; children: string }) => <Button disabled={busy} className="w-full">{busy ? "Please wait…" : children}</Button>;
+const Go = ({ busy, children }: { busy: boolean; children: string }) => <Button variant="next" disabled={busy} className="w-full">{busy ? "Please wait…" : children}</Button>;
 const Email = () => <Input label="Email" name="email" type="email" autoComplete="email" required />;
-const NewPassword = () => <Input label="Password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={72} required hint="At least 12 characters." />;
+/** Lets people check what they typed, and says when Caps Lock is on. */
+function Password({ label = "Password", fresh }: { label?: string; fresh?: boolean }) {
+  const [shown, setShown] = useState(false), [caps, setCaps] = useState(false), [v, setV] = useState(""), kinds = new Set(v).size, level = !v ? 0 : v.length < 12 ? 1 : kinds < 6 ? 1 : v.length < 16 ? 2 : 3;
+  return <div><Input label={label} name="password" type={shown ? "text" : "password"} autoComplete={fresh ? "new-password" : "current-password"} {...(fresh ? { minLength: 12, maxLength: 72, hint: "At least 12 characters. Three or four unrelated words work well." } : {})} required value={v} onChange={(e) => setV(e.target.value)} onKeyUp={(e) => setCaps(e.getModifierState("CapsLock"))} />
+    {fresh && <div aria-hidden className="mt-2 grid grid-cols-3 gap-1">{[1, 2, 3].map((n) => <span key={n} className={`h-1 rounded-[2px] transition-colors duration-200 ${level >= n ? (level === 1 ? "bg-bad" : level === 2 ? "bg-marigold" : "bg-good") : "bg-line"}`} />)}</div>}
+    <p className="mt-1.5 flex justify-between gap-3 text-sm"><Checkbox label="See what I type" checked={shown} onChange={(e) => setShown(e.target.checked)} />{(caps || (fresh && level > 0)) && <span role="status" className="py-1 text-soft">{caps ? "Caps Lock is on" : ["", "Too easy to guess", "Good", "Strong"][level]}</span>}</p></div>;
+}
+const NewPassword = () => <Password fresh />;
 
 export const LoginForm = ({ next }: { next: string }) => (
-  <ActionForm action={signIn} className="grid gap-4" hidden={{ next }}>{(busy) => <><Email /><Input label="Password" name="password" type="password" autoComplete="current-password" required /><Go busy={busy}>Sign in</Go><p className="flex justify-between"><Link className="text-brand underline" href="/signup">Create an account</Link><Link className="text-brand underline" href="/forgot-password">Forgot password?</Link></p></>}</ActionForm>
+  <ActionForm action={signIn} className="grid gap-4" hidden={{ next }}>{(busy) => <><Email /><Password /><Go busy={busy}>Sign in</Go><p className="flex justify-between"><Link className="text-brand underline" href="/signup">Create an account</Link><Link className="text-brand underline" href="/forgot-password">Forgot password?</Link></p></>}</ActionForm>
 );
-export const SignupForm = () => <ActionForm action={signUp} className="grid gap-4">{(busy) => <><Input label="Your name" name="name" autoComplete="name" maxLength={120} required /><Email /><NewPassword /><Go busy={busy}>Create account</Go></>}</ActionForm>;
+export const SignupForm = () => <ActionForm action={signUp} className="grid gap-4">{(busy) => <><Input label="Your name" name="name" autoComplete="name" maxLength={120} required /><Email /><NewPassword /><label className="flex items-start gap-2.5"><input type="checkbox" name="terms" required className="mt-1 size-[18px] flex-none accent-brand" /><span>I accept the <Link className="text-brand underline" href="/terms" target="_blank">terms</Link> and have read the <Link className="text-brand underline" href="/privacy" target="_blank">privacy policy</Link></span></label><Go busy={busy}>Create account</Go></>}</ActionForm>;
+export const ResendForm = () => <details className="mt-6 border-t border-line pt-4"><summary className="text-brand">Didn&apos;t get the confirmation email?</summary><ActionForm action={resendConfirmation} className="grid gap-3 pt-3">{(busy) => <><p className="text-soft">Check your spam folder first. We can send a new link.</p><Input label="Email address you signed up with" name="email" type="email" autoComplete="email" required /><Go busy={busy}>Send a new link</Go></>}</ActionForm></details>;
 export const ForgotForm = () => <ActionForm action={sendReset} className="grid gap-4">{(busy) => <><Email /><Go busy={busy}>Send link</Go></>}</ActionForm>;
 export const ResetForm = () => <ActionForm action={resetPassword} className="grid gap-4">{(busy) => <><NewPassword /><Go busy={busy}>Save new password</Go></>}</ActionForm>;
 export const ConfirmForm = ({ token, type }: { token: string; type: string }) => <ActionForm action={confirmLink} hidden={{ token_hash: token, type }}>{(busy) => <Go busy={busy}>Continue</Go>}</ActionForm>;

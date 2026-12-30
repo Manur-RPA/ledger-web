@@ -19,7 +19,7 @@ If it wants to delete files, reset a database or put something online, and you d
 Read AGENTS.md and START-HERE.md. Do Step 1 only.
 Change no code. Check that Node, Git, Docker and Chrome are installed. Tell me what to install if one is missing.
 Then run: npm ci, npm run scratch:start, npm run check.
-Expect 1,983 database checks, 217 unit tests and 9 browser journeys to pass.
+Expect 2,036 database checks, 228 unit tests and 11 browser journeys to pass.
 Show me the real results in a table. If anything fails, explain why and stop. Don't fix it yet.
 ```
 
@@ -33,6 +33,16 @@ Use the Supabase CLI on this computer only, not an online project. Run supabase 
 If something fails only because real Supabase is different, show me the cause and a plan before you change anything. Fix the database with a new migration, never by editing an old one.
 Then start the app and guide me through the login checklist in docs/setup.md, one item at a time. I will do the clicking and type my own passwords.
 Report what passed and what failed, and update docs/implementation-progress.md and docs/known-limitations.md.
+```
+
+## Step 2b. Turn on email
+
+You need a Resend account and a domain that you own.
+
+```
+Do Step 2b only. Follow docs/email.md. Guide me one step at a time.
+I will create the key and type it into .env.local myself. Never ask me to paste it here, and never print that file.
+Then I will send myself an invoice, a reminder and an invitation. Report what arrived.
 ```
 
 ## Step 3. Put a test copy online for the accountants

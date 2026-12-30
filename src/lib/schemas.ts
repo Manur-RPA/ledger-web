@@ -179,3 +179,8 @@ export const bankRuleRow = z.object({ id: z.uuid(), name: z.string(), bank_id: z
 export const rulePreviewRow = z.object({ line_id: z.uuid(), line_date: z.string(), description: z.string(), amount: z.number(), rule_name: z.string(), account_name: z.string(), hold: z.string().nullable() });
 /** "Every 2 weeks", "Every month, on the last day". */
 export const everyText = (r: { every: number; unit: "week" | "month" | "year"; month_end: boolean }) => `Every ${r.every === 1 ? r.unit : `${r.every} ${r.unit}s`}${r.month_end ? ", on the last day" : ""}`;
+
+/* ---------- email and the first page ---------- */
+export const emailKind = z.enum(["invoice", "credit_note", "quote", "reminder"]); export type EmailKind = z.infer<typeof emailKind>;
+export const emailRow = z.object({ id: z.uuid(), kind: emailKind, to_email: z.string(), status: z.enum(["sending", "sent", "failed"]), sent_by_name: z.string(), created_at: z.string() });
+export const homeSchema = z.object({ bank_lines: z.number(), approvals: z.number(), drafts: z.number(), repeats: z.number(), quotes: z.number(), overdue: z.number(), bills: z.number(), steps: z.object({ address: z.boolean(), details: z.boolean(), customer: z.boolean(), invoice: z.boolean(), bank: z.boolean(), people: z.boolean() }) }); export type Home = z.infer<typeof homeSchema>;

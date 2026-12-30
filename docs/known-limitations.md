@@ -22,7 +22,7 @@
 
 ## Sales and purchases
 
-- Invoices can't be emailed from the app. Print one or save it as a PDF from the browser.
+- An emailed invoice has every detail in the email itself. There is no PDF attached. To send a PDF, save one from the browser.
 - **Not supported:** reverse charge, imports, Northern Ireland EU goods, domestic reverse charge for construction, flat rate and margin schemes. The app doesn't detect them, so don't enter such transactions.
 - Prompt-payment discounts, stock and foreign currency aren't built.
 - Payments have no approval limit. Refunds and write-offs are limited to owners and accountants.
@@ -67,7 +67,17 @@
 ## Quotes, repeating entries and bank rules
 
 - **Nothing runs by itself on a schedule.** When a repeating entry is due, a notice shows on the invoices, bills and journals pages, and a person presses a button to make the drafts. Running it at night would need a scheduler on the server.
-- Quotes can't be emailed, have no attachments and can't be part invoiced. Customers can't accept them online.
+- Quotes have no attachments and can't be part invoiced. Customers can't accept them online.
 - Repeating entries can't be expenses, credit notes or payments. Prices don't go up by themselves.
 - Bank rules look only at the description, direction, amount and account. They can't split a line, choose a customer or supplier, or make a transfer.
 - A reversal that posts with its journal can be dated up to a year from now.
+
+## Website, email and sign-in
+
+- **Resend hasn't been tested with a real key.** A stand-in was used.
+- Reminders are sent by a person. Nothing goes out by itself.
+- The app doesn't know if an email bounced. Look in Resend.
+- **The legal pages are drafts** and have gaps. A solicitor must check them.
+- The pricing page says that there is one plan, with no limit on people. Change it if that isn't what you decide. The app can't take payments.
+- Sign-in limits are counted by each copy of the app. See `security-model.md`.
+- There is no automatic sign-out after a quiet period. Supabase can do this on some plans: Authentication, Sessions.

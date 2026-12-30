@@ -1,0 +1,17 @@
+import type { Metadata } from "next";
+import { gap, Legal, type Clause } from "@/components/site";
+import { APP_NAME } from "@/lib/config";
+
+export const metadata: Metadata = { title: "Privacy policy" };
+const P: Clause[] = [
+  ["Who is responsible", [`${gap("name", "company name")} of ${gap("address", "registered address")} is the controller for your account details. Our registration number with the Information Commissioner's Office is ${gap("ico", "ICO number")}. Write to us at ${gap("email", "contact email")}.`, "For the customers, suppliers and staff in a company's books, that company is the controller and we act on its instructions. If your details are in someone's books, please ask them first."]],
+  ["What we hold about you", [["Your name and email address", "Your password, stored only in a scrambled form that we can't read, and the key for your phone codes", "When you accepted the terms, and which version", "Which companies you can open and what you can do in each", "What you did and when, in each company's activity log", "Technical records such as the time, the type of page and whether it worked. We leave names, email addresses and record numbers out of these", "Anything you write to us"]]],
+  ["Why we use it", [["To run your account and give you the service, because we have a contract with you", "To keep the service safe, stop misuse and fix faults, because we have a legitimate interest in that", "To meet legal duties"], "We don't sell your details, show advertising, build a profile of you or make automatic decisions about you."]],
+  ["Who helps us", ["These companies handle data for us, under contract and only for these jobs:", ["Supabase: login and database", `${gap("host", "hosting company")}: the servers that run the app`, "Resend: sending email, including invoices you choose to send"], "We may also have to give information to a court, regulator or the police if the law requires it."]],
+  ["Where it is kept", [`We plan to keep the database in the United Kingdom. ${gap("country", "Say where the operating company and its support staff are")}. Some of our suppliers, or people who support the service, may be in other countries. Where that happens, we use the safeguards UK law asks for, such as an approved contract. [List each country and safeguard.]`]],
+  ["How long we keep it", [["Account details: while your account is open, and up to [90 days] after", "A company's books: as set out in the Terms", "Activity logs: as long as the books they belong to", "Technical records: [30 days]", "Messages to us: [2 years]"]]],
+  ["Your rights", ["You can ask us to show you what we hold, correct it, delete it, limit how we use it, or give it to you in a file. You can also object to a use. We answer within one month, and it is free.", "Some records must stay. For example, your name stays beside an entry you approved, because the books would not be a true record without it.", "If you aren't happy with our answer, you can complain to the Information Commissioner's Office at ico.org.uk."]],
+  ["Children", ["The service is for businesses and isn't meant for anyone under 18."]],
+  ["Changes", ["If we change this policy in a way that matters to you, we will email you before it happens."]],
+];
+export default function Privacy() { return <Legal title="Privacy policy" intro={`This explains what ${APP_NAME} holds about you, why, and what you can ask us to do.`} clauses={P} />; }

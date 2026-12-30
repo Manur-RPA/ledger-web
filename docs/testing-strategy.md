@@ -13,6 +13,7 @@
 | Comparison dates, CSV files and long reports | `tests/unit/reports.test.ts` | `npm test` |
 | Attachments, terms and imports with two people at once | `tests/unit/lists.test.ts` | As above |
 | Quotes, repeating entries and bank rules with two people at once, and 1,500 bank lines | `tests/unit/phase7.test.ts` | As above |
+| Limits, log lines and what goes into an email | `tests/unit/site.test.ts` | `npm test` |
 | Reading QuickBooks lists, and which files are allowed | `tests/unit/quickbooks.test.ts` | `npm test` |
 | Reading bank files | `tests/unit/csv.test.ts` | `npm test` |
 | Reading and showing money | `tests/unit/money.test.ts` | `npm test` |

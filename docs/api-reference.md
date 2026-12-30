@@ -144,6 +144,15 @@ Supabase returns at most 1,000 rows at a time without saying so. `report()` in `
 
 `save_journal_draft` also takes `reverse_on`.
 
+## Email and Home (Phase 8)
+
+| Function | Who | Returns |
+| --- | --- | --- |
+| `start_email(key, company, kind, record, to)` | Staff | Email id, after checking the record and the limits |
+| `finish_email(key, company, email, sent, provider, problem)` | The person who started it, once | Nothing |
+| `list_emails(company, record)` | Members | Newest first, up to 50 |
+| `home(company)` | Members | Counts of what is waiting, and the set-up steps done |
+
 ## Error codes
 
 A refusal has SQL state `P0001`, a message safe to show, and one of these codes in `details`:

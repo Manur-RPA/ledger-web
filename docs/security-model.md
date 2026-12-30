@@ -46,3 +46,24 @@
 - A removed file is hidden, not destroyed. Deleting personal data for good needs an administrator and a written process.
 - Uploads from another website are refused.
 - Only an owner can change the payment details printed for customers.
+
+## Before each page
+
+`src/proxy.ts` runs before every request: it gives it a number, limits floods to 600 a minute from one address, refreshes the login, sends visitors who aren't signed in to the login page, sets the security headers and writes one log line. It isn't the only lock: each page checks login, two-step and company again, and so does the database.
+
+| Limit | From one address | For one person | Within |
+| --- | --- | --- | --- |
+| Sign in | 30 | 10. A correct password starts again | 15 minutes |
+| Create an account | 20 | 5 | 1 hour |
+| Reset or confirm links | 15 | 4 | 1 hour |
+| Phone codes | 40 | 10 | 10 minutes |
+| Contact form | 5 | | 1 hour |
+
+- These counts live in the memory of the server. If you run several copies of the app, each counts for itself, so put a shared limit in front, such as in nginx or Cloudflare. Supabase's own login limits apply as well.
+- `TRUSTED_PROXIES` must be the number of proxies in front of the app. The app must not be reachable without one, or visitors could make up their address.
+- Logs are JSON, one line each. They hold the time, type of page and result. They never hold names, email addresses, amounts, ids or tokens.
+- Accepting the terms is stored with the account: the version and the time.
+
+## Email
+
+The Resend key stays on the server. A test fails if any screen could load it. Names and messages are made safe before they go into an email. See `email.md`.

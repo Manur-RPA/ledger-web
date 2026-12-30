@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { H1, H2 } from "@/components/ui/misc";
+import { requireCompany } from "@/lib/auth";
+import { today, ukDate } from "@/lib/format";
+import { report, yearStart } from "@/lib/ledger";
+import { money } from "@/lib/money";
+import { single } from "@/lib/reports";
+import { agesSchema, bankAccountRow, homeSchema, profitAndLoss, type Home as Counts } from "@/lib/schemas";
+
+export const metadata: Metadata = { title: "Home" };
+/** What is waiting, most urgent first. */
+const waiting = (h: Counts): [number, string, string, string][] => [
+  [h.overdue, "invoices?state=overdue", "1 invoice is overdue", "invoices are overdue"], [h.approvals, "invoices?state=submitted", "1 item needs your approval", "items need your approval"], [h.bills, "bills?state=open", "1 bill is due within a week", "bills are due within a week"],
+  [h.bank_lines, "bank", "1 bank line to sort out", "bank lines to sort out"], [h.repeats, "repeating", "1 repeating entry is ready to make", "repeating entries are ready to make"], [h.quotes, "quotes?state=sent", "1 quote runs out this week", "quotes run out this week"], [h.drafts, "invoices?state=draft", "1 draft invoice or bill to finish", "draft invoices and bills to finish"],
+];
+/** One bar, split in two. The words beside it carry the meaning, so colour is never the only sign. */
+const Split = ({ a, b, bad }: { a: number; b: number; bad?: boolean }) => <div aria-hidden className="my-2.5 flex h-2 gap-[2px]">{a + b > 0 ? [[a, "bg-brand"], [b, bad ? "bg-bad" : "bg-line"]].map(([n, c]) => Number(n) > 0 && <span key={String(c)} className={`bar rounded-[2px] ${c}`} style={{ width: `${(Number(n) / (a + b)) * 100}%` }} />) : <span className="w-full rounded-[2px] bg-head" />}</div>;
+const Figure = ({ title, to, value, children }: { title: string; to: string; value: string; children: ReactNode }) => <section className="border-t border-line pt-3"><h2 className="font-sans text-[15px] font-normal tracking-normal text-soft"><Link href={to} className="hover:text-brand hover:underline">{title}</Link></h2><p className="mt-0.5 font-head text-[25px] font-bold leading-tight">{value}</p>{children}</section>;
+export default async function Home({ params }: { params: Promise<{ company: string }> }) {
+  const { company: c, role, db } = await requireCompany((await params).company, "home"), base = `/c/${c.id}`, now = today(), from = yearStart(c, now), aged = agesSchema.loose();
+  const [h, sales, purchases, banks, p] = await Promise.all([single(db, "home", { p_company: c.id }, homeSchema), report(db, "aged_balances", { p_company: c.id, p_side: "sales", p_date: now }, aged), report(db, "aged_balances", { p_company: c.id, p_side: "purchases", p_date: now }, aged), report(db, "list_bank_accounts", { p_company: c.id }, bankAccountRow), single(db, "profit_and_loss", { p_company: c.id, p_from: from, p_to: now, p_from2: null, p_to2: null }, profitAndLoss)]);
+  const todo = waiting(h).filter(([n]) => n > 0), owner = role === "owner", steps: [boolean, string, string][] = [[h.steps.address, "settings", "Add your company address"], [h.steps.details, "payment-options", "Say how customers should pay you"], [h.steps.customer, "contacts/new?side=sales", "Add your first customer"], [h.steps.invoice, "invoices/new", "Approve your first invoice"], [h.steps.bank, "bank", "Import a bank statement"], [h.steps.people, "users", "Invite your accountant or a colleague"]], done = steps.filter(([x]) => x).length;
+  const sum = (rows: typeof sales) => { const t = (k: "not_due" | "credits" | "total") => rows.reduce((n, r) => n + r[k], 0); return { total: t("total"), due: t("not_due"), late: rows.reduce((n, r) => n + r.days_30 + r.days_60 + r.days_90 + r.older, 0) }; }, owed = sum(sales), owe = sum(purchases), live = banks.filter((b) => b.is_active), income = p.income.total + p.other_income.total, costs = p.cost_of_sales.total + p.operating_expense.total + p.other_expense.total, profit = p.headline.now.profit;
+  return <><H1>Home</H1>
+    <div className={`grid gap-x-12 gap-y-8 ${owner && done < steps.length ? "lg:grid-cols-[1.3fr_1fr]" : ""}`}>
+      <section><H2>What needs you</H2>{todo.length ? <ul>{todo.map(([n, to, one, many]) => <li key={to} className="border-t border-line last:border-b"><Link href={`${base}/${to}`} className="press group flex items-baseline gap-4 px-1 py-3 hover:bg-head"><span className="min-w-9 text-right font-head text-xl font-bold text-brand">{n}</span><span className="group-hover:underline">{n === 1 ? one.replace(/^1 /, "").replace(/^./, (x) => x.toUpperCase()) : many.replace(/^./, (x) => x.toUpperCase())}</span></Link></li>)}</ul> : <p className="py-3"><span className="double-rule pb-0.5 text-lg">You&apos;re up to date.</span></p>}</section>
+      {owner && done < steps.length && <section><H2>Get set up</H2><div role="progressbar" aria-label="Set-up steps done" aria-valuenow={done} aria-valuemin={0} aria-valuemax={steps.length} className="mb-2 h-2 rounded-[2px] bg-head"><span className="bar block h-full rounded-[2px] bg-marigold" style={{ width: `${(done / steps.length) * 100}%` }} /></div><p className="mb-1 text-sm text-soft">{done} of {steps.length} done</p><ul>{steps.map(([ok, to, text]) => <li key={to} className="flex items-center gap-2.5 py-1.5"><svg viewBox="0 0 20 20" className="size-5 flex-none" aria-hidden><circle cx="10" cy="10" r="8.5" fill={ok ? "var(--good)" : "none"} stroke={ok ? "var(--good)" : "var(--line)"} strokeWidth="1.5" />{ok && <path d="m6.2 10.3 2.5 2.5 5-5.4" fill="none" stroke="var(--bg)" strokeWidth="2" />}</svg>{ok ? <span className="text-soft"><span className="sr-only">Done: </span>{text}</span> : <Link className="text-brand underline" href={`${base}/${to}`}>{text}</Link>}</li>)}</ul></section>}
+    </div>
+    <div className="mt-10 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+      <Figure title="Customers owe you" to={`${base}/reports/aged-debtors`} value={money(owed.total)}><Split a={owed.due} b={owed.late} bad /><p className="text-sm text-soft">{owed.late ? <span className="text-bad">{money(owed.late)} overdue</span> : "Nothing overdue"}</p></Figure>
+      <Figure title="You owe suppliers" to={`${base}/reports/aged-creditors`} value={money(owe.total)}><Split a={owe.due} b={owe.late} bad /><p className="text-sm text-soft">{owe.late ? <span className="text-bad">{money(owe.late)} overdue</span> : "Nothing overdue"}</p></Figure>
+      <Figure title="In the bank" to={`${base}/bank`} value={money(live.reduce((n, b) => n + b.ledger, 0))}><ul className="mt-2 text-sm">{live.slice(0, 4).map((b) => <li key={b.id} className="flex justify-between gap-3 py-0.5"><Link href={`${base}/bank/${b.id}`} className="min-w-0 truncate text-soft hover:text-brand hover:underline">{b.name}</Link>{money(b.ledger)}</li>)}</ul></Figure>
+      <Figure title={profit < 0 ? "Loss this year" : "Profit this year"} to={`${base}/reports/profit-and-loss`} value={money(Math.abs(profit))}><dl className="mt-2.5 grid gap-1.5 text-sm">{([["Income", income, "bg-brand"], ["Costs", costs, "bg-lilac-soft"]] as const).map(([k, n, c]) => <div key={k}><div className="flex justify-between"><dt className="text-soft">{k}</dt><dd>{money(n)}</dd></div><div aria-hidden className="h-1.5"><span className={`bar block h-full rounded-[2px] ${c}`} style={{ width: `${Math.max(0, (n / Math.max(income, costs, 1)) * 100)}%` }} /></div></div>)}</dl><p className="mt-1 text-sm text-soft">Since {ukDate(from)}</p></Figure>
+    </div></>;
+}
