@@ -189,3 +189,4 @@ export const bringIn = z.object({ added: z.number(), total: z.number().optional(
 export type BringIn = z.infer<typeof bringIn>;
 export const staffRow = z.object({ id: z.uuid(), name: z.string(), organisation: z.string(), created_at: z.string(), starts_on: z.string().nullable(), ends_on: z.string().nullable(), per_minute: z.number().nullable(), per_day: z.number().nullable(), note: z.string().nullable(), active: z.boolean(), working_keys: z.number(), requests: z.number() });
 export type StaffRow = z.infer<typeof staffRow>;
+export const trendsSchema = z.object({ months: z.array(z.object({ month: z.string(), income: z.number(), costs: z.number() })).length(6), bank: z.array(z.object({ date: z.string(), balance: z.number() })).length(13), change: z.number() });

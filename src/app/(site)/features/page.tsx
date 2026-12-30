@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Lead } from "@/components/site";
+import { Tick } from "@/components/ui/misc";
 
 export const metadata: Metadata = { title: "Features", description: "Everything the app does today, and what it doesn't do yet." };
 const ALL: [string, string, string[]][] = [
@@ -11,5 +12,5 @@ const ALL: [string, string, string[]][] = [
   ["People", "Everyone sees what they need, and no more.", ["Owner, accountant, bookkeeper and read-only access", "Approval limits", "A log of who did what, and when", "Several companies under one login"]],
 ];
 export default function Features() { return <><Lead title="Everything it does today"><p>No add-ons, and nothing on this list is a promise for later.</p></Lead>
-  <div className="mx-auto max-w-6xl px-5">{ALL.map(([h, t, l]) => <section key={h} className="grid gap-x-12 gap-y-4 border-t border-line py-10 md:grid-cols-[280px_1fr]"><div><h2 className="text-2xl font-bold">{h}</h2><p className="mt-1 text-soft">{t}</p></div><ul className="grid content-start gap-x-10 gap-y-2.5 sm:grid-cols-2">{l.map((x) => <li key={x}>{x}</li>)}</ul></section>)}
-    <section className="grid gap-x-12 gap-y-4 border-t border-line py-10 md:grid-cols-[280px_1fr]"><div><h2 className="text-2xl font-bold">Not yet</h2><p className="mt-1 text-soft">So there are no surprises.</p></div><ul className="grid content-start gap-x-10 gap-y-2.5 text-soft sm:grid-cols-2">{["Sending VAT returns to HMRC", "Live bank feeds", "Flat rate, cash accounting and margin schemes", "Reverse charge, imports and partial exemption", "Payroll", "Stock", "Foreign currency", "Card payments on invoices"].map((x) => <li key={x}>{x}</li>)}</ul></section></div></>; }
+  <div className="mx-auto grid max-w-6xl gap-5 px-5">{ALL.map(([h, t, l]) => <section key={h} className="reveal card grid gap-x-12 gap-y-5 rounded-[28px] p-7 sm:p-9 md:grid-cols-[260px_1fr]"><div><h2 className="text-2xl font-bold">{h}</h2><p className="mt-1 text-soft">{t}</p></div><ul className="grid content-start gap-x-10 gap-y-2.5 sm:grid-cols-2">{l.map((x) => <li key={x} className="flex gap-3"><Tick className="mt-0.5 text-brand" />{x}</li>)}</ul></section>)}
+    <section className="reveal grid gap-x-12 gap-y-5 rounded-[28px] border border-dashed border-line p-7 sm:p-9 md:grid-cols-[260px_1fr]"><div><h2 className="text-2xl font-bold">Not yet</h2><p className="mt-1 text-soft">So there are no surprises.</p></div><ul className="grid content-start gap-x-10 gap-y-2.5 text-soft sm:grid-cols-2">{["Sending VAT returns to HMRC", "Live bank feeds", "Flat rate, cash accounting and margin schemes", "Reverse charge, imports and partial exemption", "Payroll", "Stock", "Foreign currency", "Card payments on invoices"].map((x) => <li key={x}>{x}</li>)}</ul></section></div></>; }

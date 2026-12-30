@@ -94,3 +94,7 @@ Financial statements have no tables. They are added up from journal lines each t
 ## Phase 10
 
 In `private`: `recovery_codes` (fingerprints only), `recovery_tries` (wrong tries) and `staff`.
+
+## Phase 11
+
+No new tables. `api.home_trends` works out the figures behind the charts on Home. It reads the same journal lines as the profit and loss and the Banking page.

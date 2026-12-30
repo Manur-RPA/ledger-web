@@ -36,7 +36,7 @@ Deploying, pushing, deleting files or data, resetting any database that isn't a 
 
 ## Look and words
 
-- Follow `docs/design.md`. Three colours, each with one job. Marigold only for the next step. Use the tokens in `src/app/globals.css`, never a new colour.
+- Follow `docs/design.md`. Green and white, each with one job. One forest panel on a screen. Use the tokens in `src/app/globals.css`, never a new colour.
 - Movement must respect "reduce motion". No false urgency, invented reviews or numbers, or claims the app can't keep. Never say that HMRC recognises it.
 - The legal pages are drafts. Don't remove the draft notice or fill the gaps with guesses. The owner and a solicitor decide.
 

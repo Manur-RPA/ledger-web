@@ -1,59 +1,89 @@
 @import "tailwindcss";
 
-/* The three brand colours. Aubergine: calm and focus. Petrol: trust, for links and ordinary actions. Marigold: only for the next step, so the eye finds it.
-   Red and green are kept for "wrong" and "right", and never used as decoration. */
+/* Green and white. Forest is the anchor: the balance card, the website panels. Emerald is for anything you press. Leaf is light on forest.
+   Red is kept for "wrong" or "overdue". Words always say the same thing as a colour. */
 @theme inline {
-  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif; --font-head: "Archivo Variable", "IBM Plex Sans Variable", system-ui, sans-serif;
-  --color-bg: var(--bg); --color-ink: var(--ink); --color-soft: var(--soft); --color-line: var(--line); --color-head: var(--head);
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif; --font-head: "Figtree Variable", "IBM Plex Sans Variable", system-ui, sans-serif;
+  --color-page: var(--page); --color-bg: var(--bg); --color-ink: var(--ink); --color-soft: var(--soft); --color-line: var(--line); --color-head: var(--head);
   --color-brand: var(--brand); --color-onbrand: var(--onbrand); --color-pick: var(--pick);
-  --color-bad: var(--bad); --color-badbg: var(--badbg); --color-good: var(--good); --color-goodbg: var(--goodbg);
-  --color-aubergine: #2a1a3e; --color-aubergine-up: #3c2856; --color-lilac: #d9cfe6; --color-lilac-soft: #a797bd; --color-marigold: #f4b12e; --color-marigold-down: #dd9a12;
+  --color-bad: var(--bad); --color-badbg: var(--badbg); --color-good: var(--good); --color-goodbg: var(--goodbg); --color-one: var(--one); --color-two: var(--two);
+  --color-forest: #0b3a2a; --color-forest-up: #15543f; --color-mist: #d3ebdf; --color-mist-soft: #9cc7b2; --color-leaf: #7fe3b2;
+  --shadow-card: 0 1px 2px rgb(11 58 42 / .05), 0 8px 24px -12px rgb(11 58 42 / .14); --shadow-up: 0 2px 4px rgb(11 58 42 / .06), 0 18px 40px -16px rgb(11 58 42 / .28);
 }
-:root { color-scheme: light; --bg: #fff; --ink: #241833; --soft: #625a70; --line: #dfdae6; --head: #f5f3f8; --brand: #0b6570; --onbrand: #fff; --pick: #e0f1f2; --bad: #b3261e; --badbg: #fdecea; --good: #1a6b3c; --goodbg: #e3f4e9;
-  --quick: 120ms; --calm: 240ms; --ease: cubic-bezier(.2, .7, .2, 1); }
+:root { color-scheme: light; --page: #f1f7f3; --bg: #fff; --ink: #10261c; --soft: #52695e; --line: #dbe8e0; --head: #f1f7f3; --brand: #0b7a50; --onbrand: #fff; --pick: #dff3e8; --bad: #b3261e; --badbg: #fdecea; --good: #0a6b45; --goodbg: #d9f2e4; --one: #0b7a50; --two: #45b985;
+  --quick: 140ms; --calm: 420ms; --ease: cubic-bezier(.2, .8, .2, 1); --spring: linear(0, .36 10%, .79 21%, 1.04 33%, 1.09 42%, 1.05 54%, .995 72%, 1); }
 @media (prefers-color-scheme: dark) {
-  :root { color-scheme: dark; --bg: #17111f; --ink: #ece8f2; --soft: #aea3bf; --line: #3a2f4a; --head: #211930; --brand: #6fd0d6; --onbrand: #0c2b30; --pick: #16343a; --bad: #ffa198; --badbg: #421d1c; --good: #8edcab; --goodbg: #143323; }
+  :root { color-scheme: dark; --page: #0b1511; --bg: #12211a; --ink: #e6f2eb; --soft: #a0b9ac; --line: #274136; --head: #182c23; --brand: #6fdda8; --onbrand: #06281a; --pick: #1a3d2d; --bad: #ffa198; --badbg: #421d1c; --good: #86e0b0; --goodbg: #143825; --one: #38b586; --two: #1d7f59; }
 }
 @layer base {
-  body { @apply bg-bg text-ink text-[15px] leading-normal; font-variant-numeric: tabular-nums; }
-  h1, h2, h3 { font-family: var(--font-head); font-stretch: 108%; letter-spacing: -.01em; text-wrap: balance; }
+  body { @apply bg-page text-ink text-[15px] leading-normal; font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { font-family: var(--font-head); letter-spacing: -.02em; text-wrap: balance; }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-  ::selection { background: #f4b12e; color: #2a1a3e; }
+  ::selection { background: #7fe3b2; color: #0b3a2a; }
   summary { cursor: pointer; }
 }
 @layer components {
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-card); }
+  /* On a page of the app, a form or a list of facts sits on its own white card. */
+  .app > form, .app > dl { background: var(--bg); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-card); padding: 18px 20px; }
   /* The double line accountants draw under a total that is finished. It is this app's signature. */
   .total-rule { border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); }
-  .on-dark :focus-visible { outline-color: #f4b12e; }
+  .on-dark :focus-visible { outline-color: #7fe3b2; }
   .double-rule { position: relative; }
-  .double-rule::before, .double-rule::after { content: ""; position: absolute; inset-inline: 0; height: 2px; background: #f4b12e; transform-origin: left; }
+  .double-rule::before, .double-rule::after { content: ""; position: absolute; inset-inline: 0; height: 2px; background: var(--rule, #2fae7c); transform-origin: left; }
+  .on-dark .double-rule { --rule: #7fe3b2; }
   .double-rule::before { bottom: -5px; } .double-rule::after { bottom: -10px; }
-  .field { transition: border-color var(--quick), box-shadow var(--quick); }
+  .field { transition: border-color var(--quick), box-shadow var(--quick), background-color var(--quick); }
   .field:hover { border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); }
-  .field:focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent); }
+  .field:focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 18%, transparent); }
   tbody tr { transition: background-color var(--quick); } .rows tbody tr:hover { background: var(--head); }
-  dialog.find { position: fixed; inset: 0; margin: 9vh auto auto; } dialog.find::backdrop { background: rgb(42 26 62 / .5); }
+  dialog.find { position: fixed; inset: 0; margin: 9vh auto auto; } dialog.find::backdrop { background: rgb(11 58 42 / .45); backdrop-filter: blur(3px); }
+  .roll { display: inline-flex; overflow: hidden; vertical-align: bottom; } .roll > span { display: inline-block; white-space: pre; }
+  .ledger-lines { background-image: repeating-linear-gradient(to bottom, transparent 0 39px, rgb(127 227 178 / .09) 39px 40px); }
+  .marquee { overflow: hidden; -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
+  .btn { position: relative; overflow: hidden; isolation: isolate; }
 }
-/* Movement always answers something the person did, or shows what changed. People who ask their device for less movement get none. */
+/* Strong movement, with three rules: it never delays a click, it never hides a figure for longer than a moment, and people who ask their device for less get none. */
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  /* Largest: a page arriving. */
-  .page-in { animation: page-in var(--calm) var(--ease) both; }
-  @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
-  /* Middle: things that open, and messages. */
-  .opens { animation: opens 180ms var(--ease) both; transform-origin: top left; }
-  @keyframes opens { from { opacity: 0; transform: translateY(-4px) scale(.985); } }
-  dialog.find { transition: opacity 160ms, transform 200ms var(--ease), overlay 200ms allow-discrete, display 200ms allow-discrete; opacity: 0; transform: translateY(-8px) scale(.98); }
-  dialog.find[open] { opacity: 1; transform: none; } @starting-style { dialog.find[open] { opacity: 0; transform: translateY(-8px) scale(.98); } }
-  dialog.find::backdrop { transition: background-color 200ms, display 200ms allow-discrete, overlay 200ms allow-discrete; }
-  details > summary::marker { transition: color var(--quick); } details::details-content { transition: height 200ms var(--ease), content-visibility 200ms allow-discrete; height: 0; overflow: clip; } details[open]::details-content { height: auto; } :root { interpolate-size: allow-keywords; }
-  .bar { animation: bar 600ms var(--ease) both; transform-origin: left; } @keyframes bar { from { transform: scaleX(0); } }
+  /* Largest: a page arrives, one part after another. */
+  .page-in { animation: rise var(--calm) var(--ease) backwards; }
+  .app > * { animation: rise 460ms var(--ease) backwards; }
+  .app > :nth-child(2) { animation-delay: 45ms; } .app > :nth-child(3) { animation-delay: 90ms; } .app > :nth-child(4) { animation-delay: 135ms; } .app > :nth-child(5) { animation-delay: 180ms; } .app > :nth-child(n + 6) { animation-delay: 225ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  .pop { animation: pop 560ms var(--spring) backwards; animation-delay: calc(var(--n, 0) * 70ms); } @keyframes pop { from { opacity: 0; transform: translateY(22px) scale(.96); } }
+  .rows tbody tr { animation: row 380ms var(--ease) backwards; animation-delay: 420ms; } .rows tbody tr:nth-child(1) { animation-delay: 80ms; } .rows tbody tr:nth-child(2) { animation-delay: 115ms; } .rows tbody tr:nth-child(3) { animation-delay: 150ms; } .rows tbody tr:nth-child(4) { animation-delay: 185ms; } .rows tbody tr:nth-child(5) { animation-delay: 220ms; } .rows tbody tr:nth-child(6) { animation-delay: 255ms; } .rows tbody tr:nth-child(7) { animation-delay: 290ms; } .rows tbody tr:nth-child(8) { animation-delay: 325ms; } .rows tbody tr:nth-child(9) { animation-delay: 360ms; } .rows tbody tr:nth-child(10) { animation-delay: 390ms; }
+  @keyframes row { from { opacity: 0; transform: translateX(-10px); } }
+  /* Charts draw themselves, and big figures roll into place. The figure is in the page from the start, so nobody waits for it. */
+  .draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: line 1100ms 160ms var(--ease) backwards; } @keyframes line { from { stroke-dashoffset: 1; } }
+  .fill-in { animation: fade 700ms 700ms ease-out backwards; } @keyframes fade { from { opacity: 0; } }
+  .grow-up { transform-box: fill-box; transform-origin: bottom; animation: up 700ms var(--spring) backwards; animation-delay: calc(var(--n, 0) * 55ms + 160ms); } @keyframes up { from { transform: scaleY(0); } }
+  .bar { animation: bar 900ms 160ms var(--ease) backwards; transform-origin: left; } @keyframes bar { from { transform: scaleX(0); } }
+  .roll > span { animation: roll 620ms var(--ease) backwards; animation-delay: calc(var(--n, 0) * 32ms); } @keyframes roll { from { transform: translateY(105%); } }
+  .ring { animation: line 1000ms 200ms var(--ease) backwards; }
+  /* Middle: things that lift, open and answer. */
+  .lift { transition: transform 260ms var(--ease), box-shadow 260ms var(--ease), border-color var(--quick); } .lift:hover { transform: translateY(-4px); box-shadow: var(--shadow-up); }
+  .opens { animation: opens 340ms var(--spring) backwards; transform-origin: top left; } @keyframes opens { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+  .shake { animation: shake 380ms ease-in-out; } @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+  .tick { stroke-dasharray: 1; animation: line 420ms 140ms var(--ease) backwards; }
+  dialog.find { transition: opacity 180ms, transform 320ms var(--spring), overlay 240ms allow-discrete, display 240ms allow-discrete; opacity: 0; transform: translateY(-18px) scale(.95); }
+  dialog.find[open] { opacity: 1; transform: none; } @starting-style { dialog.find[open] { opacity: 0; transform: translateY(-18px) scale(.95); } }
+  dialog.find::backdrop { transition: background-color 240ms, display 240ms allow-discrete, overlay 240ms allow-discrete; }
+  details > summary::marker { transition: color var(--quick); } details::details-content { transition: height 280ms var(--ease), opacity 280ms, content-visibility 280ms allow-discrete; height: 0; opacity: 0; overflow: clip; } details[open]::details-content { height: auto; opacity: 1; } :root { interpolate-size: allow-keywords; }
   .waiting { animation: waiting 1.4s ease-in-out infinite; } @keyframes waiting { 50% { opacity: .45; } }
-  /* Smallest: a button giving way, a number that just changed, a line being drawn. */
-  .press { transition: background-color var(--quick), border-color var(--quick), color var(--quick), transform var(--quick); } .press:active:not(:disabled) { transform: scale(.975); }
-  .changed { animation: changed 700ms ease-out; border-radius: 3px; } @keyframes changed { from { background: color-mix(in srgb, #f4b12e 45%, transparent); } }
-  .double-rule::before { animation: draw 380ms var(--ease) both; } .double-rule::after { animation: draw 380ms 140ms var(--ease) both; } @keyframes draw { from { transform: scaleX(0); } }
-  .entry { animation: entry 420ms var(--ease) both; animation-delay: calc(var(--n, 0) * 130ms + 200ms); } @keyframes entry { from { opacity: 0; transform: translateX(var(--from, -14px)); } }
+  /* Smallest: a button giving way, light crossing it, an icon leaning in, a figure that just changed. */
+  .press { transition: background-color var(--quick), border-color var(--quick), color var(--quick), transform 200ms var(--spring), box-shadow var(--quick); } .press:active:not(:disabled) { transform: scale(.95); }
+  .btn::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .28) 50%, transparent 65%); transform: translateX(-110%); } .btn:hover:not(:disabled)::after { transform: translateX(110%); transition: transform 620ms var(--ease); }
+  .nav-item svg, .icon { transition: transform 260ms var(--spring); } .nav-item:hover svg, a:hover > .icon, .lift:hover .icon { transform: scale(1.16) rotate(-5deg); }
+  .nav-item[aria-current] { animation: settle 420ms var(--spring); } @keyframes settle { from { transform: scale(.95); } }
+  .changed { animation: changed 700ms ease-out; border-radius: 6px; } @keyframes changed { from { background: color-mix(in srgb, #7fe3b2 60%, transparent); transform: translateY(-3px); } }
+  .double-rule::before { animation: bar 420ms var(--ease) backwards; } .double-rule::after { animation: bar 420ms 160ms var(--ease) backwards; }
+  .entry { animation: entry 460ms var(--ease) backwards; animation-delay: calc(var(--n, 0) * 130ms + 200ms); } @keyframes entry { from { opacity: 0; transform: translateX(var(--from, -14px)); } }
   .late::before { animation-delay: 1000ms; } .late::after { animation-delay: 1180ms; }
+  /* The website. */
+  .floats { animation: floats 7s ease-in-out infinite; } @keyframes floats { 50% { transform: translateY(-12px) rotate(.6deg); } }
+  .drift { animation: drift 40s linear infinite; } @keyframes drift { to { background-position-y: 400px; } }
+  .marquee > div { animation: slide 38s linear infinite; } .marquee:hover > div { animation-play-state: paused; } @keyframes slide { to { transform: translateX(-50%); } }
+  @supports (animation-timeline: view()) { .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 5% cover 28%; } @keyframes reveal { from { opacity: 0; transform: translateY(64px) scale(.95); } } .grows { animation: bar linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; transform-origin: left; } }
 }
-@media print { .page-in { animation: none; } }
+@media print { body { background: #fff; } .page-in, .app > *, .rows tbody tr, .reveal, .pop { animation: none; } .card, .app > form, .app > dl { box-shadow: none; } }

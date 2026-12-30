@@ -15,7 +15,7 @@ const Email = () => <Input label="Email" name="email" type="email" autoComplete=
 function Password({ label = "Password", fresh }: { label?: string; fresh?: boolean }) {
   const [shown, setShown] = useState(false), [caps, setCaps] = useState(false), [v, setV] = useState(""), kinds = new Set(v).size, level = !v ? 0 : v.length < 12 ? 1 : kinds < 6 ? 1 : v.length < 16 ? 2 : 3;
   return <div><Input label={label} name="password" type={shown ? "text" : "password"} autoComplete={fresh ? "new-password" : "current-password"} {...(fresh ? { minLength: 12, maxLength: 72, hint: "At least 12 characters. Three or four unrelated words work well." } : {})} required value={v} onChange={(e) => setV(e.target.value)} onKeyUp={(e) => setCaps(e.getModifierState("CapsLock"))} />
-    {fresh && <div aria-hidden className="mt-2 grid grid-cols-3 gap-1">{[1, 2, 3].map((n) => <span key={n} className={`h-1 rounded-[2px] transition-colors duration-200 ${level >= n ? (level === 1 ? "bg-bad" : level === 2 ? "bg-marigold" : "bg-good") : "bg-line"}`} />)}</div>}
+    {fresh && <div aria-hidden className="mt-2 grid grid-cols-3 gap-1">{[1, 2, 3].map((n) => <span key={n} className={`h-1 rounded-[2px] transition-colors duration-200 ${level >= n ? (level === 1 ? "bg-bad" : level === 2 ? "bg-leaf" : "bg-good") : "bg-line"}`} />)}</div>}
     <p className="mt-1.5 flex justify-between gap-3 text-sm"><Checkbox label="See what I type" checked={shown} onChange={(e) => setShown(e.target.checked)} />{(caps || (fresh && level > 0)) && <span role="status" className="py-1 text-soft">{caps ? "Caps Lock is on" : ["", "Too easy to guess", "Good", "Strong"][level]}</span>}</p></div>;
 }
 const NewPassword = () => <Password fresh />;

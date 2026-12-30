@@ -185,3 +185,9 @@ A refusal has SQL state `P0001`, a message safe to show, and one of these codes 
 `not_signed_in`, `two_step_required`, `not_allowed`, `not_found`, `invalid_input`, `limit_reached`, `request_reused`, `changed_elsewhere`, `last_owner`, `already_member`, `invitation_invalid`, `invitation_wrong_email`, `invitation_used`, `invitation_revoked`, `invitation_expired`, `invitation_closed`, `audit_immutable`, `already_imported`, `amounts_differ`, `bank_line_immutable`, `bank_match_immutable`, `bank_matched`, `bank_reconciled`, `lines_waiting`, `needs_approval`, `not_reconciled`, `nothing_to_import`, `reconciliation_immutable`, `allocation_immutable`, `contact_in_use`, `contact_inactive`, `contact_not_found`, `document_immutable`, `duplicate_reference`, `has_allocations`, `has_credit_notes`, `no_opening`, `not_vat_registered`, `opening_items_exist`, `over_allocated`, `over_credit_limit`, `over_credited`, `payment_immutable`, `account_controlled`, `account_in_use`, `account_inactive`, `account_not_found`, `already_posted`, `already_reversed`, `approvals_waiting`, `before_opening`, `cannot_reverse`, `duplicate_code`, `entries_before_opening`, `has_entries`, `journal_immutable`, `journal_unbalanced`, `needs_other_person`, `period_in_review`, `period_locked`, `period_not_ended`, `wrong_status`, `not_allowed_yet`, `changed_since`, `earlier_return`, `error_limit`, `exempt_sales`, `unsupported`, `vat_adjustment_immutable`, `vat_period_closed`, `vat_return_immutable`, `already_exists`, `attachment_immutable`, `file_refused`
 
 Any other database error is logged as a code with a reference number. Its text is never shown or logged, because it can contain personal data.
+
+## Home charts (Phase 11)
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `home_trends(company)` | Everyone in the company | Six months of income and costs, the bank balance at the end of each of 13 weeks, and the change |

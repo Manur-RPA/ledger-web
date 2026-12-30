@@ -1,5 +1,5 @@
 import "@fontsource-variable/ibm-plex-sans/index.css";
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/figtree/index.css";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";

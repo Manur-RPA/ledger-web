@@ -194,6 +194,7 @@ insert into attack select v.* from t, led, trade, bank, vat, lists, seven, (sele
   ('start_email', format('select api.start_email(gen_random_uuid(), %L, ''invoice'', %L, ''x@y.test'')', ca, trade.inv), 'not_found'),
   ('finish_email', format('select api.finish_email(gen_random_uuid(), %L, %L, true, ''x'', null)', ca, gen_random_uuid()), 'not_found'),
   ('list_emails', format('select * from api.list_emails(%L, %L)', ca, trade.inv), 'not_found'),
+  ('home_trends', format('select api.home_trends(%L)', ca), 'not_found'),
   ('home', format('select api.home(%L)', ca), 'not_found'),
   ('accept_invitation', 'select api.accept_invitation(gen_random_uuid(), ''guess'')', 'invitation_invalid')) v;
 select is(tests.try(bob, sql), want, 'another customer cannot use ' || fn) from t, attack;

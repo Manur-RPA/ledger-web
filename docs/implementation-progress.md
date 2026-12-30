@@ -10,6 +10,9 @@
 | 6. Lists, imports and attachments | Built and tested here. Waiting for a check on real Supabase |
 | 7. Quotes, repeating entries and bank rules | Built and tested here. Waiting for a check on real Supabase |
 | 8. New look, website, email and stronger sign-in | Built and tested here. Waiting for approval, a real Resend account, a solicitor and a check on real Supabase |
+| 9. API access | Built and tested here. Waiting for a check on real Supabase, Power Automate and n8n |
+| 10. PDFs, moving in, recovery codes and licences | Built and tested here. Waiting for a check on real Supabase and Resend |
+| 11. Green and white redesign | Built and tested here. Waiting for approval |
 
 ## Phase 1 results, 28 December 2026
 
@@ -177,6 +180,31 @@ These include the tests from every earlier phase.
 Older tests changed in two ways: sign-up now offers recovery codes, and the print button on a record is now called Print. The first full run found a print page that was 5 pixels too wide on a phone. It was fixed, and everything was run again.
 
 One new package was added: `pdfkit`, which draws the PDFs. The font files in `src/fonts` are IBM Plex Sans, under the SIL Open Font Licence.
+
+## Phase 11 results, 30 December 2026
+
+A new look in green and white, in the style of a banking app. No accounting rule, posting, VAT or access rule was changed. These include the tests from every earlier phase.
+
+| Check | Result |
+| --- | --- |
+| 42 migrations on an empty Postgres 16 database | Pass |
+| The new migration on a Phase 10 database with 64 journals | Pass. Every record is the same before and after, and the structure matches a new install. It only adds one function that reads |
+| Database rules | 2,406 of 2,406 pass |
+| Unit tests and simultaneous use | 277 of 277 pass |
+| Browser journeys, with stand-ins for Supabase login and Resend | 14 of 14 pass |
+| Type check, linter, production build | Pass |
+| 309 app pages opened with sample data | No errors. None is too wide at 1,280 px. One of each kind was also checked at 390 px |
+| Text contrast, 23 pairs in light and 23 in dark | All pass WCAG AA. The lowest is 4.63 to 1 |
+| 13 rules of the Home charts broken on purpose | 9 caught at first. Tests were added for three more. The last changes nothing, because a second check covers it |
+| Real Supabase, real Resend, a check by a person who uses a screen reader | **Not tested** |
+
+Changes to older tests:
+
+- The playground's example is now called "Example answer", not "Answer". A test sometimes read the example before the real answer arrived.
+- Each browser journey may take 180 seconds, not 90, because the tests wait for movement to finish before they click. No check was removed.
+- The stand-in for Supabase login could drop a login made while another page was loading. This made one journey fail now and then. It was in the test tool, not the app. With the fix, 0 of 150 logins were lost, where 112 were before.
+
+Two new packages: `lucide-react` (icons, ISC licence) and `@fontsource-variable/figtree` (headings, SIL Open Font Licence). `@fontsource-variable/archivo` was removed.
 
 ## Before anyone uses it for real
 
