@@ -26,6 +26,7 @@ Deploying, pushing, deleting files or data, resetting any database that isn't a 
 - There is one posting engine. Nothing else writes journals. See `docs/posting-engine.md`.
 - Posted records are never edited or deleted. Correct them with a reversal or a new entry.
 - Nobody gets insert, update or delete on a table. All changes go through `api` functions.
+- `gate.request` is the one function a visitor without a login can call, for programs with an API key. Never add another function to `gate`, and never let a key approve, post, pay, delete or change access. The API is described once, in `src/lib/api/spec.ts`. See `docs/api-access.md`.
 - Every `api` function: `security definer`, `set search_path = ''`, calls `private.require_user()` and `private.require_role(...)`, takes an idempotency key, and locks the company row before it checks anything that two people could change at once.
 - Every table: row-level security, an audit trigger, `company_id`, and foreign keys that include `company_id`.
 - Refuse with `private.fail(code, message)`. The message is shown to users, so write it plainly.

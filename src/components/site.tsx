@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { LAUNCHED, OPERATOR, TERMS_VERSION } from "@/lib/config";
 import { ukDate } from "@/lib/format";
 
-const NAV: [string, string][] = [["/features", "Features"], ["/pricing", "Pricing"], ["/security", "Security"], ["/help", "Help"]];
-const FOOT: [string, [string, string][]][] = [["Product", [["/features", "Features"], ["/pricing", "Pricing"], ["/security", "Security"]]], ["Support", [["/help", "Help"], ["/contact", "Contact us"], ["/login", "Sign in"]]], ["Legal", [["/terms", "Terms"], ["/privacy", "Privacy"], ["/cookies", "Cookies"], ["/data-processing", "Data processing"]]]];
+const NAV: [string, string][] = [["/features", "Features"], ["/pricing", "Pricing"], ["/security", "Security"], ["/developers", "Developers"], ["/help", "Help"]];
+const FOOT: [string, [string, string][]][] = [["Product", [["/features", "Features"], ["/pricing", "Pricing"], ["/security", "Security"], ["/developers", "Developers"]]], ["Support", [["/help", "Help"], ["/contact", "Contact us"], ["/login", "Sign in"]]], ["Legal", [["/terms", "Terms"], ["/privacy", "Privacy"], ["/cookies", "Cookies"], ["/data-processing", "Data processing"]]]];
 export const SiteHeader = ({ signedIn }: { signedIn: boolean }) => <header className="sticky top-0 z-10 border-b border-line bg-bg"><div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
   <Link href="/"><Logo /></Link><nav aria-label="Website" className="order-3 flex w-full gap-5 overflow-x-auto md:order-none md:w-auto md:flex-1">{NAV.map(([to, t]) => <Link key={to} href={to} className="press py-1 text-soft hover:text-brand">{t}</Link>)}</nav>
   <div className="ml-auto flex items-center gap-2.5">{signedIn ? <Button asChild variant="next"><Link href="/companies">Open your books</Link></Button> : <><Button asChild variant="outline"><Link href="/login">Sign in</Link></Button><Button asChild variant="next" className="max-sm:hidden"><Link href="/signup">Create an account</Link></Button></>}</div></div></header>;

@@ -93,4 +93,13 @@ create function tests.code(p_user uuid, p_company uuid, p_line uuid, variadic p 
   select tests.act(p_user, format('select api.code_bank_line(KEY, %L, %L, %L)', p_company, p_line, (select jsonb_agg(jsonb_build_object('account_id', tests.acc(p_company, split_part(x, ':', 1)), 'amount', split_part(x, ':', 2), 'vat_code', split_part(x, ':', 3)) order by o) from unnest(p) with ordinality y(x, o))));
 $$;
 create function tests.match_entries(p_match text) returns text language sql as $$ select string_agg(tests.entries(e.journal_id), ' / ') from public.bank_match_entries e where e.match_id = p_match::uuid $$;
+-- Another program's request: no login, only a key. Runs as a visitor, exactly as the web server sends it.
+create function tests.gate(p_token text, p_op text, p_id uuid default null, p_input jsonb default '{}', p_idem text default null) returns jsonb language plpgsql as $$
+declare v jsonb;
+begin
+  perform set_config('request.jwt.claims', '{"role": "anon"}', true), set_config('role', 'anon', true);
+  v := gate.request(p_token, p_op, p_id, p_input, p_idem, 'test'); perform set_config('role', 'none', true), set_config('request.jwt.claims', '', true); return v;
+end $$;
+-- Makes a key and returns it whole.
+create function tests.api_key(p_user uuid, p_company uuid, p_name text, variadic p_permissions text[]) returns text language sql as $$ select tests.val(p_user, format('select api.create_api_key(gen_random_uuid(), %L, %L, %L, 90) ->> ''token''', p_company, p_name, p_permissions)) $$;
 set search_path = extensions, public; select plan(1); select pass('helpers are ready'); select * from finish();

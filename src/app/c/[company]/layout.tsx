@@ -16,8 +16,8 @@ export default async function CompanyLayout({ params, children }: { params: Prom
     ["VAT", [["vat/returns", "VAT returns"], ["vat/adjustments", "VAT adjustments"]]],
     ["Accounting", [["journals", "Journals"], ["repeating", "Repeating entries"], ["accounts", "Chart of accounts"], ["periods", "Periods"]]],
     ["Reports", [["reports/profit-and-loss", "Profit and loss"], ["reports/balance-sheet", "Balance sheet"], ["reports/aged-debtors", "Aged debtors"], ["reports/aged-creditors", "Aged creditors"], ["reports/trial-balance", "Trial balance"], ["reports/general-ledger", "General ledger"], ["reports/unused-credits", "Unused credits"], ["reports/checks", "Checks and export"]]],
-    ["Company", [...(books ? [["activity", "Activity"] as [string, string]] : []), ["payment-options", "Payment options"], ["users", "Users"], ["settings", "Settings"]]],
+    ["Company", [...(books ? [["activity", "Activity"] as [string, string]] : []), ["payment-options", "Payment options"], ["users", "Users"], ...(role === "owner" ? [["developers", "API and developers"] as [string, string]] : []), ["settings", "Settings"]]],
   ];
   const base = `/c/${company.id}`;
-  return <div className="md:flex"><SideMenu base={base} groups={groups} /><div className="min-w-0 flex-1"><TopBar companies={list} current={company.id} role={ROLES[role]} base={base} groups={groups} rights={{ edits: role !== "readonly", books }} /><main className="w-full max-w-5xl px-4 py-6 md:px-9 print:max-w-none print:p-0"><PageNav base={`${base}/home`} />{children}</main></div></div>;
+  return <div className="md:flex"><SideMenu base={base} groups={groups} /><div className="min-w-0 flex-1"><TopBar companies={list} current={company.id} role={ROLES[role]} base={base} groups={groups} rights={{ edits: role !== "readonly", books }} /><main className="w-full max-w-5xl px-4 py-6 md:px-9 print:max-w-none print:p-0">{company.environment === "test" && <p role="note" className="mb-4 rounded-md border-l-4 border-marigold bg-head px-4 py-2.5"><strong>Test company.</strong> Everything here is invented, and no emails are sent.</p>}<PageNav base={`${base}/home`} />{children}</main></div></div>;
 }

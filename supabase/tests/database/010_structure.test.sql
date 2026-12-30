@@ -1,5 +1,5 @@
 -- Rules that every table and function must follow, including ones added in later phases.
-begin; set local search_path = extensions, public; select plan(15);
+begin; set local search_path = extensions, public; select plan(20);
 select is_empty($$select c.oid::regclass::text from pg_class c where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('r', 'p') and not c.relrowsecurity$$, 'every table has row-level security');
 select is_empty($$select c.oid::regclass::text, r, p from pg_class c, unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('r', 'p', 'v', 'm') and has_table_privilege(r, c.oid, p)$$, 'nobody can write to a table directly');
 select is_empty($$select c.oid::regclass::text, a.attname, r, p from pg_class c join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped, unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['INSERT', 'UPDATE']) p where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('r', 'p') and has_column_privilege(r, c.oid, a.attnum, p)$$, 'nobody can write to a column directly');
@@ -16,4 +16,10 @@ select ok(not has_column_privilege('authenticated', 'public.invitations', 'token
 select ok(not has_any_column_privilege('authenticated', 'public.audit_log', 'SELECT'), 'the audit log is read only through its function');
 select is_empty($$select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'api'::regnamespace and p.prosrc not like '%private.require_user()%'$$, 'every action checks the login itself');
 select is((select count(*) from pg_index i where i.indexrelid in ('public.one_reversal'::regclass, 'public.one_posting_per_source'::regclass) and i.indisunique and i.indisvalid), 2::bigint, 'the database itself allows one posting per source and one reversal per journal');
+-- The one door for programs that have no login.
+select is((select string_agg(p.oid::regprocedure::text, ' ') from pg_proc p where p.pronamespace = 'gate'::regnamespace), 'gate.request(text,text,uuid,jsonb,text,text)', 'the gate has one function');
+select is_empty($$select r from unnest(array['authenticated', 'service_role']) r where has_function_privilege(r, 'gate.request(text,text,uuid,jsonb,text,text)', 'EXECUTE')$$, 'and only a visitor without a login uses it');
+select ok((select p.prosecdef and p.proconfig @> array['search_path=""'] from pg_proc p where p.pronamespace = 'gate'::regnamespace), 'with a fixed search path');
+select ok(not has_any_column_privilege('authenticated', 'public.api_keys', 'SELECT'), 'API keys are read only through their function');
+select ok(not has_column_privilege('authenticated', 'public.api_licences', 'note', 'SELECT'), 'a note on a licence is for the administrator only');
 select * from finish(); rollback;

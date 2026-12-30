@@ -140,6 +140,25 @@ These include the tests from every earlier phase.
 
 Tests from earlier phases changed in three ways: sign-up now ticks the terms, a company opens on Home instead of Invoices, and the Email box on sign-up is found by its exact name.
 
+## Phase 9 results, 30 December 2026
+
+These include the tests from every earlier phase.
+
+| Check | Result |
+| --- | --- |
+| 40 migrations on an empty Postgres 16 database | Pass |
+| The new migration on a Phase 8 database with 347 companies and 104,498 journals | Pass. Every balance and document is the same before and after, and the structure matches a new install |
+| Database rules | 2,268 of 2,268 pass |
+| Unit tests and simultaneous use | 254 of 254 pass |
+| Browser journeys, with stand-ins for Supabase login and Resend | 12 of 12 pass |
+| Type check, linter, production build | Pass |
+| 33 API rules broken on purpose | 32 caught at first. A test was added for the other, and all are now caught |
+| Every example in the guide, run on a real database | Pass. The answers have exactly the fields that the guide shows |
+| The same bill sent 10 times at once | One bill |
+| 90 requests at once with a limit of 60 | 60 answered, 30 refused |
+| A key in the server's log | None found |
+| Real Supabase, real Power Automate, real n8n | **Not tested** |
+
 ## Before anyone uses it for real
 
 1. Have a solicitor check the terms, privacy policy, cookies and data processing pages. Fill in `OPERATOR` in `src/lib/config.ts`, set a price, then set `LAUNCHED` to true.

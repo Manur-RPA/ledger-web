@@ -32,9 +32,10 @@ Moving to your own Postgres server later is planned in [own-server.md](own-serve
 Do this only when you decide to release. In the Supabase dashboard:
 
 1. Choose a UK region (London) and a plan with daily backups.
-2. **API settings:** add `api` to the exposed schemas. Leave `private` out.
+2. **API settings:** add `api` and `gate` to the exposed schemas. Leave `private` out.
 3. **Login settings:** require email confirmation, set the minimum password length to 12, turn on authenticator-app two-step login, and turn on leaked-password protection if your plan has it.
 4. **Site URL:** set your app's address.
 5. **Email templates:** copy `supabase/templates/confirm.html` and `recovery.html`. The default templates don't work with this app.
 6. **Email sending:** connect Resend. See [email.md](email.md). The built-in one is for testing.
 7. Apply the migrations with `supabase db push`, then restore a backup to a spare project once to prove that it works.
+8. **API for other software:** open `/developers` and send one request from the playground with a test key. To let a real company use the API, see [api-access.md](api-access.md).

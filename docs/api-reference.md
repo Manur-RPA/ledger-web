@@ -144,6 +144,18 @@ Supabase returns at most 1,000 rows at a time without saying so. `report()` in `
 
 `save_journal_draft` also takes `reverse_on`.
 
+## API access (Phase 9)
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `create_api_key(key, company, name, permissions, days)` | Owner | Makes a key and returns it once |
+| `replace_api_key(key, company, id)` | Owner | Makes a new key with the same settings. The old one works for one more day |
+| `stop_api_key(key, company, id)` | Owner | Stops a key at once |
+| `list_api_keys(company)` | Owner | Keys and their state, never the key itself |
+| `list_api_requests(company, failed, before, limit)` | Owner | The request log |
+| `create_test_company(key, company)` | Owner | Makes a test company with invented data |
+| `gate.request(token, op, id, input, idempotency, ref)` | A program with a key | Everything under `/api/v1`. See [api-access.md](api-access.md) |
+
 ## Email and Home (Phase 8)
 
 | Function | Who | Returns |

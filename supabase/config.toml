@@ -2,7 +2,7 @@
 project_id = "ledger-web"
 
 [api]
-schemas = ["public", "api"]
+schemas = ["public", "api", "gate"]
 extra_search_path = ["public"]
 max_rows = 1000
 

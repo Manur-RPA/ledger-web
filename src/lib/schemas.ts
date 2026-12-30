@@ -41,7 +41,7 @@ export const nameSchema = text("Your name", 120);
 /* Rows read from the database. */
 export const companyRow = z.object({
   id: z.uuid(), organisation_id: z.uuid(), name: z.string(), address: z.string().nullable(), email: z.string().nullable(), vat_registered: z.boolean(), vat_number: z.string().nullable(),
-  vat_features: z.array(vatFeature), year_start_month: z.number(), year_start_day: z.number(), separate_approver: z.boolean(), journal_approval_limit: z.number().nullable(), document_approval_limit: z.number().nullable(), payment_details: z.string().nullable(), version: z.number(),
+  vat_features: z.array(vatFeature), year_start_month: z.number(), year_start_day: z.number(), separate_approver: z.boolean(), journal_approval_limit: z.number().nullable(), document_approval_limit: z.number().nullable(), payment_details: z.string().nullable(), environment: z.enum(["live", "test"]), version: z.number(),
 });
 export type Company = z.infer<typeof companyRow>;
 export const auditRow = z.object({

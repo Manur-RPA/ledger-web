@@ -67,3 +67,7 @@
 ## Email
 
 The Resend key stays on the server. A test fails if any screen could load it. Names and messages are made safe before they go into an email. See `email.md`.
+
+## Keys for other software
+
+See [api-access.md](api-access.md). `gate.request` is the only function that works without a login. It accepts a key, never more than the key allows, and only for one company.

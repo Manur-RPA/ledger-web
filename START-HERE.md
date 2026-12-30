@@ -19,7 +19,7 @@ If it wants to delete files, reset a database or put something online, and you d
 Read AGENTS.md and START-HERE.md. Do Step 1 only.
 Change no code. Check that Node, Git, Docker and Chrome are installed. Tell me what to install if one is missing.
 Then run: npm ci, npm run scratch:start, npm run check.
-Expect 2,036 database checks, 228 unit tests and 11 browser journeys to pass.
+Expect 2,268 database checks, 254 unit tests and 12 browser journeys to pass.
 Show me the real results in a table. If anything fails, explain why and stop. Don't fix it yet.
 ```
 
@@ -43,6 +43,17 @@ You need a Resend account and a domain that you own.
 Do Step 2b only. Follow docs/email.md. Guide me one step at a time.
 I will create the key and type it into .env.local myself. Never ask me to paste it here, and never print that file.
 Then I will send myself an invoice, a reminder and an invitation. Report what arrived.
+```
+
+## Step 2c. Connect Power Automate or n8n
+
+Do this after Step 2. They run on the internet, so they can't reach an app on your own computer. Try the playground now, and connect the real tool after Step 3.
+
+```
+Do Step 2c only. Follow docs/api-access.md. Change no code.
+Start the app. Guide me to make a test company and a test key, and to send three requests from /developers/playground: get the company, add a draft bill, add a file to it.
+I will copy the key myself. Never ask me to paste it here, and never print it.
+Then check with me that the draft bill is in the app, that nothing was posted, and that pressing Stop makes the key fail at once.
 ```
 
 ## Step 3. Put a test copy online for the accountants

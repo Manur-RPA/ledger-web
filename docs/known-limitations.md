@@ -81,3 +81,12 @@
 - The pricing page says that there is one plan, with no limit on people. Change it if that isn't what you decide. The app can't take payments.
 - Sign-in limits are counted by each copy of the app. See `security-model.md`.
 - There is no automatic sign-out after a quiet period. Supabase can do this on some plans: Authentication, Sessions.
+
+## API for other software
+
+- It has not been tried from real Power Automate or n8n, or through real Supabase.
+- There are no webhooks, no limit by internet address, and no requests for payments, quotes, credit notes or reports.
+- An administrator gives licences in the SQL editor. The app doesn't charge for them.
+- If two people save at the same moment, a sync that uses `updated_since` could miss one. Ask from a few minutes before the last run, as the guide says.
+- The day limit counts for the whole company, so one busy key can use up the day for the others.
+- The privacy policy and data processing pages don't mention API keys or the 90-day request log yet. Ask the solicitor to add them.

@@ -12,6 +12,11 @@ export async function proxy(request: NextRequest) {
   const { url, key, site, proxies, scale } = env(), ref = crypto.randomUUID().slice(0, 8), path = request.nextUrl.pathname, about = { ref, method: request.method, path: plainPath(path) };
   const wait = limiter.hit(clientIp(request.headers.get("x-forwarded-for"), proxies), PER_MINUTE * scale, 60);
   if (wait) { log("warn", "too_many_requests", about); return new NextResponse("Too many requests. Wait a minute, then try again.", { status: 429, headers: { "retry-after": String(wait), "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-request-id": ref } }); }
+  // Other software has no cookies, page or login, so it needs none of what follows. The API checks its key itself.
+  if (path.startsWith("/api/")) {
+    if (site.startsWith("https:") && request.headers.get("x-forwarded-proto")?.split(",").at(-1)?.trim() === "http") return NextResponse.json({ error: { code: "bad_request", message: "Use https. A key sent over http may have been seen, so replace it.", reference: ref } }, { status: 400, headers: { "cache-control": "no-store" } });
+    const headers = new Headers(request.headers); headers.set("x-request-id", ref); headers.delete("cookie"); log("info", "api_request", about); return NextResponse.next({ request: { headers } });
+  }
   const nonce = btoa(crypto.randomUUID()), dev = process.env.NODE_ENV === "development";
   const csp = ["default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "font-src 'self'", `connect-src 'self'${dev ? " ws:" : ""}`,
     "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join("; ");

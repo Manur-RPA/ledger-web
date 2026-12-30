@@ -4,7 +4,7 @@ import { btn, h1, link, open, PASS, signUp, STAND_IN, watch } from "./helpers";
 watch();
 const shot = async (p: Page, name: string, full = true) => { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: full }); }, sent = async () => (await (await fetch(`${STAND_IN}/_test/sent`)).json()) as { to: string[]; from: string; subject: string; html: string; reply_to?: string }[];
 const pick = async (p: Page, label: string, text: string) => { const s = p.getByRole("combobox", { name: label, exact: true }); await s.selectOption(await s.locator("option", { hasText: text }).first().getAttribute("value")); };
-const PAGES: [string, string | RegExp][] = [["/", /^Books that balance/], ["/features", "Everything it does today"], ["/pricing", /^One plan/], ["/security", /^Your books/], ["/help", "Help"], ["/contact", "Contact us"], ["/terms", "Terms"], ["/privacy", "Privacy policy"], ["/cookies", "Cookies"], ["/data-processing", "Data processing"]];
+const PAGES: [string, string | RegExp][] = [["/", /^Books that balance/], ["/features", "Everything it does today"], ["/pricing", /^One plan/], ["/security", /^Your books/], ["/developers", "Connect your own tools"], ["/developers/playground", "API playground"], ["/help", "Help"], ["/contact", "Contact us"], ["/terms", "Terms"], ["/privacy", "Privacy policy"], ["/cookies", "Cookies"], ["/data-processing", "Data processing"]];
 
 test.setTimeout(240_000);
 test("the public website", async ({ browser }) => {
