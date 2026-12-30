@@ -185,6 +185,12 @@ insert into attack select v.* from t, led, trade, bank, vat, lists, seven, (sele
   ('list_api_keys', format('select * from api.list_api_keys(%L)', ca), 'not_found'),
   ('list_api_requests', format('select * from api.list_api_requests(%L)', ca), 'not_found'),
   ('create_test_company', format('select api.create_test_company(gen_random_uuid(), %L)', ca), 'not_found'),
+  ('import_contacts', format('select api.import_contacts(gen_random_uuid(), %L, ''sales'', ''[{"name": "x"}]'', true)', ca), 'not_found'),
+  ('import_opening_items', format('select api.import_opening_items(gen_random_uuid(), %L, ''sales'', ''[{}]'', true)', ca), 'not_found'),
+  ('import_opening_balances', format('select api.import_opening_balances(gen_random_uuid(), %L, ''2025-03-31'', ''[{}]'', true)', ca), 'not_found'),
+  ('staff_set_licence', format('select api.staff_set_licence(gen_random_uuid(), %L, current_date, 1, 1, null)', ca), 'not_found'),
+  ('staff_end_licence', format('select api.staff_end_licence(gen_random_uuid(), %L)', ca), 'not_found'),
+  ('staff_companies', 'select * from api.staff_companies()', 'not_found'),
   ('start_email', format('select api.start_email(gen_random_uuid(), %L, ''invoice'', %L, ''x@y.test'')', ca, trade.inv), 'not_found'),
   ('finish_email', format('select api.finish_email(gen_random_uuid(), %L, %L, true, ''x'', null)', ca, gen_random_uuid()), 'not_found'),
   ('list_emails', format('select * from api.list_emails(%L, %L)', ca, trade.inv), 'not_found'),
@@ -194,7 +200,7 @@ select is(tests.try(bob, sql), want, 'another customer cannot use ' || fn) from 
 select is(tests.try(ann, sql, 'aal1'), 'two_step_required', 'a password alone cannot use ' || fn) from t, attack;
 select is(tests.try(null, sql, 'aal2', 'anon'), '42501', 'a visitor cannot use ' || fn) from attack;
 select is(tests.try(null, sql), 'not_signed_in', 'a token without a user cannot use ' || fn) from attack;
-select is_empty($$select proname::text from pg_proc where pronamespace = 'api'::regnamespace and proname not in ('create_organisation', 'update_profile') except select fn from attack$$, 'every action is covered above');
+select is_empty($$select proname::text from pg_proc where pronamespace = 'api'::regnamespace and proname not in ('create_organisation', 'update_profile', 'make_recovery_codes', 'recovery_codes_left', 'use_recovery_code') except select fn from attack$$, 'every action is covered above');
 select is(tests.try(ann, 'select api.create_organisation(gen_random_uuid(), ''x'')', 'aal1'), 'two_step_required', 'a password alone cannot create an organisation') from t;
 select is(tests.try(ann, 'select api.update_profile(''x'')', 'aal1'), 'two_step_required', 'a password alone cannot change a profile') from t;
 

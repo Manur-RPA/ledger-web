@@ -35,7 +35,7 @@ export function TwoStepForm({ factor: existing, next }: { factor: string | null;
   return (
     <>
       {setup?.qr && <div className="mb-5"><p>1. Scan this with your authenticator app.</p><Image src={setup.qr} alt="QR code for your authenticator app" width={190} height={190} unoptimized className="my-3 rounded bg-white p-2" /><p className="text-sm text-soft">Can&apos;t scan it? Enter this key: <code className="break-all text-ink" data-testid="secret">{setup.secret}</code></p><p className="mt-3">2. Enter the 6-digit code it shows.</p></div>}
-      <ActionForm action={verifyTwoStep} className="grid gap-4" hidden={{ factor, next }}>{(busy) => <><Input label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus /><Go busy={busy}>Verify</Go></>}</ActionForm>
+      <ActionForm action={verifyTwoStep} className="grid gap-4" hidden={{ factor, next, fresh: setup ? "1" : "" }}>{(busy) => <><Input label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus /><Go busy={busy}>Verify</Go></>}</ActionForm>
     </>
   );
 }

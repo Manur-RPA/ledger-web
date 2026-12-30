@@ -144,6 +144,19 @@ Supabase returns at most 1,000 rows at a time without saying so. `report()` in `
 
 `save_journal_draft` also takes `reverse_on`.
 
+## Imports, recovery codes and staff (Phase 10)
+
+| Function | Who | What it does |
+| --- | --- | --- |
+| `import_contacts(key, company, side, rows, save)` | Editors | Checks or adds customers or suppliers |
+| `import_opening_items(key, company, side, rows, save)` | Editors | Checks or posts unpaid invoices or bills, each through `save_opening_item` |
+| `import_opening_balances(key, company, date, rows, save)` | Editors | Checks a trial balance, or makes a draft from it. Never posts |
+| `make_recovery_codes(key)` | Anyone, with two-step login | Makes ten codes and stops the old ones |
+| `recovery_codes_left()` | Anyone, with two-step login | How many still work |
+| `use_recovery_code(code)` | Anyone who has given their password | Returns `ok`, `wrong` or `locked` |
+| `staff_companies(search, offset, limit)` | Staff | Live companies and their licences |
+| `staff_set_licence(...)`, `staff_end_licence(...)` | Staff | Gives, changes or ends a licence |
+
 ## API access (Phase 9)
 
 | Function | Who | What it does |

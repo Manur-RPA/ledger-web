@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  serverExternalPackages: ["pdfkit"], outputFileTracingIncludes: { "/*": ["src/fonts/*.woff"] },
   experimental: { proxyClientMaxBodySize: "12mb", /* attachments of up to 10 MB */ serverActions: { bodySizeLimit: "3mb" } }, // bank statements are read in the browser and sent as text of up to 2 MB
   async headers() {
     return [{ source: "/:path*", headers: [

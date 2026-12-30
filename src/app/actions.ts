@@ -98,7 +98,7 @@ export async function verifyTwoStep(f: FormData): Promise<Result> {
   const { error } = await (await supabase()).auth.mfa.challengeAndVerify({ factorId: factor.data, code: code.data });
   if (error?.status === 429) return { ok: false, error: TOO_MANY };
   if (error) return { ok: false, error: "That code is not right. Codes change every 30 seconds, so try the newest one." };
-  redirect(safePath(str(f, "next")));
+  const next = safePath(str(f, "next")); redirect(str(f, "fresh") ? `/account?next=${encodeURIComponent(next)}` : next);
 }
 
 /* ---------- companies ---------- */

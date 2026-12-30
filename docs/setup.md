@@ -20,6 +20,7 @@ The login was tested with a stand-in, so do this once with real Supabase:
 
 - [ ] Sign up, and confirm from the email
 - [ ] Set up two-step login by scanning the QR code with a phone
+- [ ] Make recovery codes, sign out, use one code after the password, and set up the phone again
 - [ ] Sign out and in again: it asks for the code
 - [ ] After entering only the password, opening `/companies` returns to the code screen
 - [ ] Reset the password: it asks for the code before accepting a new password
@@ -38,4 +39,5 @@ Do this only when you decide to release. In the Supabase dashboard:
 5. **Email templates:** copy `supabase/templates/confirm.html` and `recovery.html`. The default templates don't work with this app.
 6. **Email sending:** connect Resend. See [email.md](email.md). The built-in one is for testing.
 7. Apply the migrations with `supabase db push`, then restore a backup to a spare project once to prove that it works.
-8. **API for other software:** open `/developers` and send one request from the playground with a test key. To let a real company use the API, see [api-access.md](api-access.md).
+8. **Recovery codes:** make codes, sign out, sign in with your password, use one code, and set up the phone again. Do this on real Supabase before anyone relies on it.
+9. **API for other software:** open `/developers` and send one request from the playground with a test key. To let a real company use the API, see [api-access.md](api-access.md).

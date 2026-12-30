@@ -90,3 +90,7 @@ Financial statements have no tables. They are added up from journal lines each t
 ## API access (Phase 9)
 
 `companies.environment` is live or test and never changes. `api_licences` says who may use the live API and how much. `api_keys` holds the fingerprint, permissions and expiry of each key. In `private`: `api_key_use` and `api_days` count requests, and `api_requests` is the 90-day log.
+
+## Phase 10
+
+In `private`: `recovery_codes` (fingerprints only), `recovery_tries` (wrong tries) and `staff`.

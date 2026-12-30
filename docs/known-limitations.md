@@ -86,7 +86,19 @@
 
 - It has not been tried from real Power Automate or n8n, or through real Supabase.
 - There are no webhooks, no limit by internet address, and no requests for payments, quotes, credit notes or reports.
-- An administrator gives licences in the SQL editor. The app doesn't charge for them.
+- Staff give licences on `/staff`. The app doesn't charge for them.
 - If two people save at the same moment, a sync that uses `updated_since` could miss one. Ask from a few minutes before the last run, as the guide says.
 - The day limit counts for the whole company, so one busy key can use up the day for the others.
 - The privacy policy and data processing pages don't mention API keys or the 90-day request log yet. Ask the solicitor to add them.
+
+## PDFs, imports and recovery codes
+
+- The PDF font has Latin, Greek and Cyrillic letters. For other letters, such as Hindi or Arabic, the app says that it can't make the PDF, and sends the email without one. Print and Save as PDF still works.
+- PDFs aren't tagged for screen readers.
+- Statements and bills have no PDF of their own. Print them instead.
+- Imports read CSV files, not Excel files. They were tested with the column names that QuickBooks uses, not with a real export of your customers.
+- An import adds. It never changes or deletes a contact that is already here, except to mark a supplier as a customer too.
+- Payments, journals and customer advances in an unpaid list are left out and named, so a person can enter them.
+- **Recovery codes are not tested on real Supabase.** They delete rows from Supabase's own tables, `auth.mfa_factors` and `auth.sessions`, in one function: `private.forget_phone`. Supabase is building its own recovery codes, but they were experimental and not open to projects on 30 December 2026. Change to them when they are ready.
+- After a code is used, a device that was already signed in can keep working for up to an hour, until its pass runs out.
+- Between using a code and setting up the new phone, the account is protected by its password alone. It still can't open any books.

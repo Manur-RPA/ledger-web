@@ -19,7 +19,7 @@ function system(name: string, type: string, detail: string): string | undefined 
   if (/^(trade creditors|creditors|accounts payable)/i.test(leaf) && /^(creditors|accounts payable)/i.test(type)) return "trade_creditors";
   if (/^vat (liability|control|payable)$/i.test(leaf) && /liabilit/i.test(type)) return "vat_control"; if (/^retained earnings$/i.test(detail)) return "retained_earnings"; if (/^bad debts?$/i.test(leaf) && /^expenses?$/i.test(type)) return "bad_debts"; return undefined;
 }
-function table(text: string, need: RegExp[]): { data: string[][]; at: (r: string[], ...names: RegExp[]) => string } | null {
+export function table(text: string, need: RegExp[]): { data: string[][]; at: (r: string[], ...names: RegExp[]) => string } | null {
   const rows = parseCsv(text), h = rows.slice(0, 10).findIndex((r) => need.every((n) => r.some((c) => n.test(c)))); if (h < 0) return null; const head = rows[h]!;
   return { data: rows.slice(h + 1), at: (r, ...names) => { for (const n of names) { const i = head.findIndex((c) => n.test(c)); if (i >= 0) return (r[i] ?? "").replace(/\s+/g, " ").trim(); } return ""; } };
 }

@@ -71,3 +71,14 @@ The Resend key stays on the server. A test fails if any screen could load it. Na
 ## Keys for other software
 
 See [api-access.md](api-access.md). `gate.request` is the only function that works without a login. It accepts a key, never more than the key allows, and only for one company.
+
+## Lost phone
+
+- Ten recovery codes, each 64 random bits, shown once. Only a fingerprint is stored, mixed with the owner's id.
+- A code needs the password first. It then removes the old phone, signs out every other device, stops the whole list and sends an email. The person must set up a new phone before any company opens.
+- Five wrong tries lock it for 15 minutes. The count is in the database, so it holds for every copy of the app.
+- `api.use_recovery_code` is the only `api` function that works without two-step login. A test names it as the one exception.
+
+## The service's own staff
+
+`private.staff` lists them. Only the SQL editor can change it. Staff functions show company and organisation names, licences and request counts, and nothing else. A staff member who tries to open a customer's company gets "not found", like anyone else.

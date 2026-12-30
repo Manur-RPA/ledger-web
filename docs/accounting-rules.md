@@ -131,3 +131,9 @@ Decisions 2, 3, 4 and 6 need a UK VAT specialist. So do these questions from Pha
 - **A bank rule** codes a line through the same function as a person, with the same VAT and approval limits. It leaves a line alone when it may be a duplicate, when an entry for the same amount is in the books within 10 days, when an unpaid invoice or bill has the same amount, when the amount needs approval, or when a person undid a rule on it before.
 - A rule can't make transfers or use a control account, VAT or suspense.
 - **For your accountants:** a rule that claims VAT assumes you hold a VAT invoice or receipt for every line it codes. Is that right for each supplier?
+
+## Imports (Phase 10)
+
+- A trial balance import only makes a draft. An account is matched by its code, then its full path, then its role (debtors, creditors, VAT control, retained earnings), then a name that only one account has. The app never guesses between two.
+- Each unpaid invoice or bill follows the same rules as typing it in: dated on or before the opening balances, a number from the old system, no duplicates, no VAT. A minus amount is a credit note.
+- **For your accountants:** check that "Profit and loss account" in your old trial balance really is retained earnings, because the import treats it as that.

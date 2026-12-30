@@ -184,3 +184,8 @@ export const everyText = (r: { every: number; unit: "week" | "month" | "year"; m
 export const emailKind = z.enum(["invoice", "credit_note", "quote", "reminder"]); export type EmailKind = z.infer<typeof emailKind>;
 export const emailRow = z.object({ id: z.uuid(), kind: emailKind, to_email: z.string(), status: z.enum(["sending", "sent", "failed"]), sent_by_name: z.string(), created_at: z.string() });
 export const homeSchema = z.object({ bank_lines: z.number(), approvals: z.number(), drafts: z.number(), repeats: z.number(), quotes: z.number(), overdue: z.number(), bills: z.number(), steps: z.object({ address: z.boolean(), details: z.boolean(), customer: z.boolean(), invoice: z.boolean(), bank: z.boolean(), people: z.boolean() }) }); export type Home = z.infer<typeof homeSchema>;
+/** What a file import would do, or did, row by row. */
+export const bringIn = z.object({ added: z.number(), total: z.number().optional(), debit: z.number().optional(), credit: z.number().optional(), draft_id: z.uuid().optional(), rows: z.array(z.object({ row: z.number(), name: z.string(), result: z.enum(["new", "exists", "joined", "problem"]), detail: z.string().optional(), amount: z.number().optional(), note: z.string().nullish() })) });
+export type BringIn = z.infer<typeof bringIn>;
+export const staffRow = z.object({ id: z.uuid(), name: z.string(), organisation: z.string(), created_at: z.string(), starts_on: z.string().nullable(), ends_on: z.string().nullable(), per_minute: z.number().nullable(), per_day: z.number().nullable(), note: z.string().nullable(), active: z.boolean(), working_keys: z.number(), requests: z.number() });
+export type StaffRow = z.infer<typeof staffRow>;

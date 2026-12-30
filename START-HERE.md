@@ -19,7 +19,7 @@ If it wants to delete files, reset a database or put something online, and you d
 Read AGENTS.md and START-HERE.md. Do Step 1 only.
 Change no code. Check that Node, Git, Docker and Chrome are installed. Tell me what to install if one is missing.
 Then run: npm ci, npm run scratch:start, npm run check.
-Expect 2,268 database checks, 254 unit tests and 12 browser journeys to pass.
+Expect 2,391 database checks, 277 unit tests and 14 browser journeys to pass.
 Show me the real results in a table. If anything fails, explain why and stop. Don't fix it yet.
 ```
 
@@ -31,7 +31,7 @@ This is the most important step. Until now the login was tested with a stand-in.
 Do Step 2 only. Follow docs/setup.md, "On your computer".
 Use the Supabase CLI on this computer only, not an online project. Run supabase start, supabase db reset and supabase test db.
 If something fails only because real Supabase is different, show me the cause and a plan before you change anything. Fix the database with a new migration, never by editing an old one.
-Then start the app and guide me through the login checklist in docs/setup.md, one item at a time. I will do the clicking and type my own passwords.
+Then start the app and guide me through the login checklist in docs/setup.md, one item at a time. Include the recovery codes: make them, sign out, use one, and set up the phone again. I won't paste the codes here. I will do the clicking and type my own passwords.
 Report what passed and what failed, and update docs/implementation-progress.md and docs/known-limitations.md.
 ```
 

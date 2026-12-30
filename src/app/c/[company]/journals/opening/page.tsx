@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { JournalEditor } from "@/components/ledger-forms";
+import { BringInForm } from "@/components/import-forms";
 import { OpeningItemForm } from "@/components/trade-forms";
 import { Alert, H1, H2, num, Table } from "@/components/ui/misc";
 import { requireCompany } from "@/lib/auth";
@@ -25,8 +26,9 @@ export default async function Opening({ params }: { params: Promise<{ company: s
     return <><H1>Opening balances</H1><p>Posted on {ukDate(live.opening_date)}. <Link className="text-brand underline" href={`${base}/${live.journal_id}`}>Open the journal</Link> to see them.</p><H2>Unpaid items from your old system</H2><p className="mb-3 max-w-2xl text-soft">Enter each unpaid invoice, bill and advance until every difference is zero. Debits are positive and credits are negative. VAT isn&apos;t recorded, because your old system already reported it.</p>{done ? <Alert tone="good">Everything is entered.</Alert> : null}
       <Table head={["Total from your old system", ">Expected", ">Entered", ">Difference"]}>{progress.map((x) => <tr key={x.account}><td>{x.name}</td><td className={num}>{formatPence(x.expected)}</td><td className={num}>{formatPence(x.entered)}</td><td className={`${num} ${x.difference ? "text-bad" : "text-good"}`}>{formatPence(x.difference)}</td></tr>)}</Table>
       <H2>Enter an item</H2>{people.length ? <OpeningItemForm company={c.id} contacts={people} date={live.opening_date} /> : <p>Add your <Link className="text-brand underline" href={`/c/${c.id}/contacts/new?side=sales`}>customers</Link> and <Link className="text-brand underline" href={`/c/${c.id}/contacts/new?side=purchases`}>suppliers</Link> first.</p>}
+      {people.length > 0 && !done && <><H2>Or import them from a file</H2><div className="grid gap-8"><BringInForm company={c.id} kind="invoices" /><BringInForm company={c.id} kind="bills" /></div></>}
       {items.length > 0 && <><H2>Entered so far</H2><Table head={["Number", "What", "Old number", ">Amount"]}>{items.map((x) => <tr key={x.id} className={x.off ? "text-soft line-through" : ""}><td><Link className="whitespace-nowrap text-brand underline" href={x.href}>{x.number}</Link></td><td>{x.what}</td><td>{x.reference}</td><td className={num}>{formatPence(x.amount)}</td></tr>)}</Table></>}</>;
   }
   const day = new Date(`${yearStart(c, today())}T00:00:00Z`); day.setUTCDate(day.getUTCDate() - 1);
-  return <><H1>Opening balances</H1><Alert>Copy the trial balance from your old software for the last day before you start here. Include the totals for trade debtors and trade creditors. Debits and credits must be equal.</Alert><JournalEditor company={c.id} accounts={await getAccounts(db, c.id)} kind="opening" date={day.toISOString().slice(0, 10)} /></>;
+  return <><H1>Opening balances</H1><Alert>Copy the trial balance from your old software for the last day before you start here. Include the totals for trade debtors and trade creditors. Debits and credits must be equal.</Alert><H2>Import it from a file</H2><p className="mb-3 max-w-2xl text-soft">This makes a draft. You check it and post it yourself.</p><BringInForm company={c.id} kind="balances" date={day.toISOString().slice(0, 10)} /><H2>Or type it in</H2><JournalEditor company={c.id} accounts={await getAccounts(db, c.id)} kind="opening" date={day.toISOString().slice(0, 10)} /></>;
 }

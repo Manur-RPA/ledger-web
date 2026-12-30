@@ -5,7 +5,7 @@ export const Alert = ({ tone = "info", children }: { tone?: "info" | "bad" | "go
   <div role={tone === "bad" ? "alert" : "status"} className={cn("opens my-3 rounded-md border px-3.5 py-2.5", { info: "border-line bg-head", bad: "border-transparent bg-badbg text-bad", good: "border-transparent bg-goodbg text-good" }[tone])}>{children}</div>
 );
 export const Table = ({ head, children }: { head: string[]; children: ReactNode }) => (
-  <div className="rows overflow-x-auto rounded-md border border-line"><table className="w-full border-collapse text-[14.5px] [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-2 [&_td]:align-top"><thead><tr>{head.map((h, i) => <th key={`${h}${i}`} scope="col" className={cn("whitespace-nowrap bg-head px-3 py-2 text-left text-[13.5px] font-medium text-soft", h.startsWith(">") && "text-right")}>{h.replace(/^>/, "")}</th>)}</tr></thead><tbody>{children}</tbody></table></div>
+  <div className="rows relative overflow-x-auto rounded-md border border-line"><table className="w-full border-collapse text-[14.5px] [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-2 [&_td]:align-top"><thead><tr>{head.map((h, i) => <th key={`${h}${i}`} scope="col" className={cn("whitespace-nowrap bg-head px-3 py-2 text-left text-[13.5px] font-medium text-soft", h.startsWith(">") && "text-right")}>{h.replace(/^>/, "")}</th>)}</tr></thead><tbody>{children}</tbody></table></div>
 );
 export const H1 = ({ children }: { children: ReactNode }) => <h1 className="mb-3 text-[27px] font-bold leading-tight">{children}</h1>;
 export const H2 = ({ children }: { children: ReactNode }) => <h2 className="mb-2 mt-9 text-lg font-semibold">{children}</h2>;

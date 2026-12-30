@@ -5,7 +5,7 @@ import { log, plainPath } from "@/lib/log";
 import { clientIp, Limiter } from "@/lib/rate-limit";
 
 const limiter = new Limiter(), PER_MINUTE = 600;
-const SIGNED_IN = /^\/(c|companies)(\/|$)/;
+const SIGNED_IN = /^\/(c|companies|account|staff)(\/|$)/;
 /** Runs before every page: gives the request a number, limits floods, keeps the login fresh, turns away visitors who aren't signed in, sets the security policy and writes one log line.
  *  It isn't the only lock. src/lib/auth.ts checks the login, two-step and company again on every page, and the database checks every row and action. */
 export async function proxy(request: NextRequest) {

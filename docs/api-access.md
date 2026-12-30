@@ -24,7 +24,16 @@ A test company can never become live, or send email. This is separate from your 
 
 ## Give, change or end a licence
 
-There is no screen for this yet, on purpose: a customer must not be able to reach it. Run it as the administrator in the Supabase SQL editor. The company's id is in the address of its pages, after `/c/`.
+Your staff do this on the page `/staff`. To everyone else, that page doesn't exist. Staff see company names, licences and how much the API is used. They can't open a company or see anything in it.
+
+A person must sign up first. Then add them in the Supabase SQL editor. There is no screen for this, so nobody can promote themselves.
+
+```sql
+select private.add_staff('person@your-company.com');
+select private.remove_staff('person@your-company.com');
+```
+
+You can also change a licence in the SQL editor. The company's id is in the address of its pages, after `/c/`.
 
 ```sql
 select private.set_api_licence('COMPANY-ID', '2027-12-31');                          -- usual limits
@@ -32,7 +41,7 @@ select private.set_api_licence('COMPANY-ID', '2027-12-31', 300, 50000, 'Order 12
 select private.end_api_licence('COMPANY-ID');                                        -- live keys stop at once
 ```
 
-Each change is in the company's activity log. The app doesn't take payment for a licence.
+Each change is in the company's activity log, with the name of the person who made it. The private note never shows there. The app doesn't take payment for a licence.
 
 ## Security
 
@@ -55,4 +64,4 @@ If a key leaks: the owner presses Stop, then checks Requests and Activity for an
 - Limiting a key to certain internet addresses.
 - Payments, quotes, credit notes and reports.
 - Changing or deleting a draft. A person does that in the app.
-- A licence screen for your staff, and charging for licences.
+- Charging for licences.

@@ -159,6 +159,25 @@ These include the tests from every earlier phase.
 | A key in the server's log | None found |
 | Real Supabase, real Power Automate, real n8n | **Not tested** |
 
+## Phase 10 results, 30 December 2026
+
+These include the tests from every earlier phase.
+
+| Check | Result |
+| --- | --- |
+| 41 migrations on an empty Postgres 16 database | Pass |
+| The new migration on a Phase 9 database with 357 companies and 104,484 journals | Pass. Every balance and document is the same before and after, and the structure matches a new install |
+| Database rules | 2,391 of 2,391 pass |
+| Unit tests and simultaneous use | 277 of 277 pass |
+| Browser journeys, with stand-ins for Supabase login and Resend | 14 of 14 pass |
+| Type check, linter, production build | Pass |
+| 30 Phase 10 rules broken on purpose | 29 caught at first. A test was added for the other, and all are now caught |
+| Real Supabase, real Resend, a real customer list from QuickBooks | **Not tested** |
+
+Older tests changed in two ways: sign-up now offers recovery codes, and the print button on a record is now called Print. The first full run found a print page that was 5 pixels too wide on a phone. It was fixed, and everything was run again.
+
+One new package was added: `pdfkit`, which draws the PDFs. The font files in `src/fonts` are IBM Plex Sans, under the SIL Open Font Licence.
+
 ## Before anyone uses it for real
 
 1. Have a solicitor check the terms, privacy policy, cookies and data processing pages. Fill in `OPERATOR` in `src/lib/config.ts`, set a price, then set `LAUNCHED` to true.

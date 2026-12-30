@@ -14,7 +14,8 @@ select is((select count(*) from pg_trigger t where t.tgrelid in ('public.journal
 select is_empty($$select c.conrelid::regclass::text, c.confrelid::regclass::text from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attname = 'company_id' join pg_attribute b on b.attrelid = c.confrelid and b.attname = 'company_id' where c.contype = 'f' and not a.attnum = any (c.conkey)$$, 'links between company tables always include the company');
 select ok(not has_column_privilege('authenticated', 'public.invitations', 'token_hash', 'SELECT'), 'invitation token hashes cannot be read');
 select ok(not has_any_column_privilege('authenticated', 'public.audit_log', 'SELECT'), 'the audit log is read only through its function');
-select is_empty($$select p.oid::regprocedure::text from pg_proc p where p.pronamespace = 'api'::regnamespace and p.prosrc not like '%private.require_user()%'$$, 'every action checks the login itself');
+-- The exception is for someone who lost their phone, so it can't ask for the phone. It reads only the id in their own token. See 210_phase_10.
+select is((select string_agg(p.oid::regprocedure::text, ' ') from pg_proc p where p.pronamespace = 'api'::regnamespace and p.prosrc not like '%private.require_user()%'), 'api.use_recovery_code(text)', 'every action checks the login itself, but one');
 select is((select count(*) from pg_index i where i.indexrelid in ('public.one_reversal'::regclass, 'public.one_posting_per_source'::regclass) and i.indisunique and i.indisvalid), 2::bigint, 'the database itself allows one posting per source and one reversal per journal');
 -- The one door for programs that have no login.
 select is((select string_agg(p.oid::regprocedure::text, ' ') from pg_proc p where p.pronamespace = 'gate'::regnamespace), 'gate.request(text,text,uuid,jsonb,text,text)', 'the gate has one function');

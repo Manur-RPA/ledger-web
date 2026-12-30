@@ -24,7 +24,7 @@ Local Supabase doesn't send login emails. It shows them on its own mail page.
 - The database decides first: the record must belong to the company and be approved, and the person must be allowed. Limits: 3 an hour to one address for one record, 60 an hour for one person, 200 a day for one company.
 - The server then sends it. The same email can't go twice if a person presses the button again or the connection drops.
 - The outcome is recorded on the record's page. "Sent" means Resend accepted it. It doesn't mean that it arrived or was read.
-- The email has every detail of the invoice in it. There is no PDF attached.
+- The email has every detail of the invoice in it, and the PDF is attached. If the PDF can't be made, the email still goes and the app says so.
 - Replies go to the company's own address from Settings.
 
 If the settings are empty, the app says that email isn't set up and everything else still works.
