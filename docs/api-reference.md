@@ -125,6 +125,25 @@ Supabase returns at most 1,000 rows at a time without saying so. `report()` in `
 
 `record_payment` also takes a payment method.
 
+## Quotes, repeating entries and bank rules (Phase 7)
+
+| Function | Who | Returns |
+| --- | --- | --- |
+| `save_quote(key, company, quote, version, details, send)` | Staff | Quote id |
+| `set_quote_status(key, quote, version, status, note)` | Staff | Nothing |
+| `quote_to_invoice(key, quote, version, date)` | Staff | Draft invoice id, and whether the total changed |
+| `delete_quote(key, quote, version)` | Staff, drafts only | Nothing |
+| `list_quotes(company, state, search, offset, limit)`, `list_quote_history(quote)` | Members | Lists |
+| `save_repeat(key, company, repeat, version, kind, name, details, timing)` | Staff. Journals: editors | Id |
+| `run_repeats(key, company, repeat)` | Staff. Journals: editors | How many drafts were made, problems, and whether more are due. Up to 100 a call |
+| `skip_repeat`, `set_repeat_status`, `delete_repeat` | As above | Nothing |
+| `list_repeats(company)`, `repeats_due(company)` | Members | A list, or a count |
+| `save_bank_rule(key, company, rule, version, details)`, `move_bank_rule(key, company, rule, up)`, `delete_bank_rule(key, company, rule)` | Editors | Rule id, or nothing |
+| `list_bank_rules(company)`, `preview_bank_rules(company, account)` | Members | Lists |
+| `apply_bank_rules(key, company, account, import)` | Staff | Lines coded, left for a person, problems and still to do. Up to 300 a call. With `import` true, only rules marked to run after an import |
+
+`save_journal_draft` also takes `reverse_on`.
+
 ## Error codes
 
 A refusal has SQL state `P0001`, a message safe to show, and one of these codes in `details`:

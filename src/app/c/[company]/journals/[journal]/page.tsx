@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ReverseForm } from "@/components/ledger-forms";
 import { Lines } from "@/components/ledger-view";
+import { Button } from "@/components/ui/button";
 import { Alert, Bar } from "@/components/ui/misc";
 import { Attachments } from "@/components/attachments";
 import { RecordNav } from "@/components/record-nav";
@@ -27,7 +28,7 @@ export default async function JournalPage({ params }: { params: Promise<{ compan
   return (
     <>
       <RecordNav db={db} company={c.id} kind="journal" id={j.id} list="journals" all="All journals" />
-      <Bar title={`Journal ${j.number}`}>{own && (role === "owner" || role === "accountant") && !reversed && !j.reverses_id && !waiting.data && <ReverseForm company={c.id} journal={j.id} date={j.journal_date} opening={j.source_type === "opening"} />}</Bar>
+      <Bar title={`Journal ${j.number}`}>{j.source_type === "manual" && !j.reverses_id && (role === "owner" || role === "accountant") && <Button asChild variant="outline"><Link href={`/c/${c.id}/repeating/new?kind=journal&from=${j.id}`}>Repeat this</Link></Button>}{own && (role === "owner" || role === "accountant") && !reversed && !j.reverses_id && !waiting.data && <ReverseForm company={c.id} journal={j.id} date={j.journal_date} opening={j.source_type === "opening"} />}</Bar>
       {reversed && <Alert tone="bad">Reversed by <Link className="underline" href={`${base}/${reversed.id}`}>journal {reversed.number}</Link>.</Alert>}{from && <Alert>This reverses <Link className="underline" href={`${base}/${from.id}`}>journal {from.number}</Link>.</Alert>}{bankLines?.data?.map((x) => <Alert key={String(x.line_id)}>Matched to a <Link className="underline" href={`/c/${c.id}/bank/${x.account_id}/lines/${x.line_id}`}>bank statement line</Link>.</Alert>)}{waiting.data && <Alert>A <Link className="underline" href={`${base}/drafts/${waiting.data.id}`}>reversal</Link> is waiting for approval.</Alert>}
       <dl className="mb-4 grid gap-3 sm:grid-cols-4">{[["Date", ukDate(j.journal_date)], ["Source", source ? <Link key="s" className="text-brand underline" href={`/c/${c.id}/${source}`}>{SOURCES[j.source_type]}</Link> : SOURCES[j.source_type]], ["Prepared by", name(j.created_by)], ["Posted by", `${name(j.posted_by)}, ${ukTime(j.posted_at)}`]].map(([k, v]) => <div key={String(k)}><dt className="text-sm text-soft">{k}</dt><dd>{v}</dd></div>)}</dl><p className="mb-3">{j.description}</p>
       <Lines company={c.id} lines={z.array(line).parse(lines.data)} accounts={accounts} />

@@ -119,3 +119,15 @@ Decisions 2, 3, 4 and 6 need a UK VAT specialist. So do these questions from Pha
 3. **Cancelled invoices as corrections.** Should every cancellation of VAT from an earlier return count towards HMRC's error limit?
 4. **Late bills.** Is it right to give them a later tax point and not count them as errors?
 5. **Pocket money.** Are charges such as hairdressing and chiropody really spent on the resident's behalf, so they have no VAT and aren't your income? If you add a margin, the margin is income.
+
+## Quotes, repeating entries and bank rules (Phase 7)
+
+- **A quote never posts anything** and is never on a VAT return. It is priced by the same code as an invoice. Making its invoice works out the VAT again on the invoice date, and the screen says so if the total changed.
+- **A repeating entry only makes drafts.** A person checks and approves each one, under the same limits as any other. Its date is its due date, even if it is made late.
+- Dates are counted from the first one, so 31 January is followed by 28 February and then 31 March.
+- Starting again after a pause doesn't make the dates that were missed.
+- A repeating bill has no supplier's number, because that is new each time.
+- **A self-reversing journal** posts its reversal at the same time, dated later. One approval covers both. It can't be reversed a second time.
+- **A bank rule** codes a line through the same function as a person, with the same VAT and approval limits. It leaves a line alone when it may be a duplicate, when an entry for the same amount is in the books within 10 days, when an unpaid invoice or bill has the same amount, when the amount needs approval, or when a person undid a rule on it before.
+- A rule can't make transfers or use a control account, VAT or suspense.
+- **For your accountants:** a rule that claims VAT assumes you hold a VAT invoice or receipt for every line it codes. Is that right for each supplier?

@@ -4,10 +4,11 @@
 | --- | --- |
 | 1. Foundation | Built and tested here. Waiting for a check on real Supabase, then approval |
 | 2. Accounting engine | Built and tested here. Waiting for a check on real Supabase |
-| 3. Sales and purchases | Built and tested here, except attachments. Waiting for a check on real Supabase |
+| 3. Sales and purchases | Built and tested here, except attachments, which came in Phase 6. Waiting for a check on real Supabase |
 | 4. Banking | Built and tested here. Waiting for a check on real Supabase |
 | 5. VAT and reporting | Built and tested here. Waiting for approval, a UK VAT specialist and a check on real Supabase |
-| 6. Lists, imports and attachments | Built and tested here. Waiting for approval and a check on real Supabase |
+| 6. Lists, imports and attachments | Built and tested here. Waiting for a check on real Supabase |
+| 7. Quotes, repeating entries and bank rules | Built and tested here. Waiting for approval and a check on real Supabase |
 
 ## Phase 1 results, 28 December 2026
 
@@ -101,6 +102,24 @@ These include the tests from every earlier phase.
 | Real Supabase | **Not tested** |
 
 Three older browser tests changed: the Accounts page is now called Chart of accounts, payment terms are now a list, and one test now waits for its page to load.
+
+## Phase 7 results, 30 December 2026
+
+These include the tests from every earlier phase.
+
+| Check | Result |
+| --- | --- |
+| 38 migrations on an empty Postgres 16 database | Pass |
+| The 3 new migrations on a Phase 6 database with 332 companies and 102,989 journals | Pass. Every balance is the same before and after, and the structure matches a new install |
+| Database rules | 1,983 of 1,983 pass |
+| Unit tests and simultaneous use | 217 of 217 pass |
+| Browser journeys, with a stand-in for Supabase login | 9 of 9 pass |
+| Type check, linter, production build | Pass |
+| 46 Phase 7 rules broken on purpose | 45 caught at first. A test was added for the other, and all are now caught |
+| Bank rules: 1,500 lines and 200 rules, two people at once | Each line coded once. Every pair of calls took under 8 seconds |
+| Real Supabase | **Not tested** |
+
+No older test changed. Two companies made only for speed tests fail the books check in both phases, because those tests put rows straight into the tables.
 
 ## Before anyone uses it for real
 

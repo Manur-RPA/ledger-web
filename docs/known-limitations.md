@@ -17,14 +17,14 @@
 - The financial year start can't change after the first posting. Changing a year end needs a planned process.
 - The database uses UTC for "today" when it checks that a period has ended, so in summer a period can be locked from 1am UK time.
 - Reports download as CSV files, which open in Excel, or print to PDF from the browser. There are no .xlsx files.
-- Recurring and automatically reversing journals and foreign currency aren't built.
+- Foreign currency isn't built.
 - Speed was tested with 20,000 journals in one company on a test computer, not on hosted Supabase.
 
 ## Sales and purchases
 
 - Invoices can't be emailed from the app. Print one or save it as a PDF from the browser.
 - **Not supported:** reverse charge, imports, Northern Ireland EU goods, domestic reverse charge for construction, flat rate and margin schemes. The app doesn't detect them, so don't enter such transactions.
-- Prompt-payment discounts, recurring invoices, quotes, stock and foreign currency aren't built.
+- Prompt-payment discounts, stock and foreign currency aren't built.
 - Payments have no approval limit. Refunds and write-offs are limited to owners and accountants.
 - Choosing a contact from a list shows the first 500 by name.
 - Customer statements can't be emailed from the app.
@@ -35,7 +35,7 @@
 - **CSV files only.** Excel, PDF, OFX and QIF statements aren't read, and there are no live bank feeds.
 - The CSV reader was tested with made-up files in common layouts, not with real exports from each UK bank.
 - A file can have up to 5,000 rows and 2 MB.
-- There are no automatic bank rules. The app fills in the account used last time for the same description, and a person confirms it.
+- Without a bank rule, the app fills in the account used last time for the same description, and a person confirms it.
 - The bank page can't record a refund to a customer or from a supplier. Record it on the credit note or payment, then match it.
 - Matching a line shows the 200 closest free entries and the 100 latest unreviewed lines.
 - Foreign currency accounts aren't supported.
@@ -63,3 +63,11 @@
 - Imports read the QuickBooks lists for accounts and for products. Customers, suppliers, opening balances and past transactions aren't imported.
 - Statements have no number, and can't show a logo.
 - Pocket money accounts have no resident record behind them. With many residents, lists of accounts get long.
+
+## Quotes, repeating entries and bank rules
+
+- **Nothing runs by itself on a schedule.** When a repeating entry is due, a notice shows on the invoices, bills and journals pages, and a person presses a button to make the drafts. Running it at night would need a scheduler on the server.
+- Quotes can't be emailed, have no attachments and can't be part invoiced. Customers can't accept them online.
+- Repeating entries can't be expenses, credit notes or payments. Prices don't go up by themselves.
+- Bank rules look only at the description, direction, amount and account. They can't split a line, choose a customer or supplier, or make a transfer.
+- A reversal that posts with its journal can be dated up to a year from now.

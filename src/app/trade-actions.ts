@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireTwoStep } from "@/lib/auth";
 import { dbFailure, type Result } from "@/lib/errors";
-import { parsePence, parsePercent, parseSigned } from "@/lib/money";
+import { readDetails as details } from "@/lib/document-input";
+import { parsePence } from "@/lib/money";
 import { DOCS, dateSchema, docTypeSchema, keySchema, sideSchema } from "@/lib/schemas";
 import { supabase } from "@/lib/supabase/server";
 
@@ -30,22 +31,6 @@ export async function saveContact(f: FormData): Promise<Result> {
 export async function deleteContact(f: FormData): Promise<Result> { const p = fields(f, { contact: id }); if (!p.success) return bad(p.error); return run(p.data.company, "delete_contact", { p_key: p.data.key, p_company: p.data.company, p_contact: p.data.contact }, "Deleted.", "customers"); }
 
 /* ---------- documents ---------- */
-const line = z.object({ description: z.string().max(400), quantity: z.string().max(20), price: z.string().max(30), discount: z.string().max(10), account: z.string().max(40), vat: z.string().max(20), item: z.string().max(40).default("") });
-const form = z.object({ contact_id: z.string().max(40), doc_date: z.string().max(10), tax_point: z.string().max(10), due_date: z.string().max(10), terms_days: z.string().max(4), reference: z.string().max(200), notes: z.string().max(2000), delivery_address: z.string().max(1000), bank_account_id: z.string().max(40), original_id: z.string().max(40), includes_vat: z.boolean(), discount: z.string().max(10), vat_adjustment: z.string().max(10), lines: z.array(line).max(100, "A document can have up to 100 lines.") });
-/** Turns what was typed into whole pence and hundredths of a percent. The database does every calculation. */
-function details(raw: string): { value: object } | { error: string } {
-  let json: unknown; try { json = JSON.parse(raw); } catch { return { error: stale }; }
-  const p = form.safeParse(json); if (!p.success) return { error: p.error.issues[0]?.message ?? stale };
-  const { lines, discount, vat_adjustment, ...v } = p.data, dd = discount.trim() ? parsePercent(discount) : 0, adj = vat_adjustment.trim() ? parseSigned(vat_adjustment) : 0, out = [];
-  if (dd === null) return { error: "Enter the discount as a percentage, such as 10 or 12.5." }; if (adj === null) return { error: "Enter the VAT adjustment in pounds, such as 0.01 or -0.01." };
-  for (const [i, l] of lines.entries()) {
-    if (![l.description, l.price, l.account].some((x) => x.trim())) continue;
-    const price = parseSigned(l.price), off = l.discount.trim() ? parsePercent(l.discount) : 0;
-    if (price === null) return { error: `Line ${i + 1}: enter a price such as 1,250.00.` }; if (off === null) return { error: `Line ${i + 1}: enter the discount as a percentage, such as 10.` };
-    out.push({ description: l.description, quantity: l.quantity.trim(), unit_price: price, discount_bp: off, account_id: l.account, vat_code: l.vat, ...(l.item ? { item_id: l.item } : {}) });
-  }
-  return { value: { ...v, discount_bp: dd, vat_adjustment: adj, lines: out } };
-}
 export type Preview = { due_date: string; net: number; vat: number; total: number; lines: { net: number }[] };
 const previewSchema = z.object({ due_date: z.string(), net: z.number(), vat: z.number(), total: z.number(), lines: z.array(z.object({ net: z.number() })) });
 /** The totals shown while typing. They come from the same database function that approves the document. */

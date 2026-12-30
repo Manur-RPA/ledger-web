@@ -26,6 +26,10 @@ create temp table vat as select tests.act(ann, format('select api.create_vat_ret
 
 -- And a product, a file, a term and a method.
 create temp table lists as select tests.act(ann, format('select api.save_item(KEY, %L, null, null, ''{"name": "Secret item"}'')', ca)) i, tests.act(ann, format('select api.add_attachment(KEY, %L, ''contact'', %L, ''s.txt'', ''text/plain'', ''c2VjcmV0'')', ca, trade.c)) f, (select id from public.payment_terms where company_id = ca and days = 7) pt, (select id from public.payment_methods where company_id = ca and name = 'Cash') pm from t, trade;
+-- And a quote, two repeating entries and a bank rule.
+create temp table seven as select tests.act(ann, format('select api.save_quote(KEY, %L, null, null, %L, true)', ca, jsonb_build_object('contact_id', trade.c, 'doc_date', '2025-06-05', 'lines', jsonb_build_array(jsonb_build_object('description', 'Secret', 'quantity', '1', 'unit_price', 100, 'account_id', tests.acc(ca, '4000'), 'vat_code', 'zero'))))) q,
+  tests.act(ann, format('select api.save_repeat(KEY, %L, null, null, ''journal'', ''Secret rent'', %L, %L)', ca, jsonb_build_object('description', 'Secret', 'lines', tests.lines(ca, '7100:500:0', '1200:0:500')), jsonb_build_object('every', 1, 'unit', 'month', 'next_date', current_date + 5))) r,
+  tests.act(ann, format('select api.save_bank_rule(KEY, %L, null, null, %L)', ca, jsonb_build_object('name', 'Secret rule', 'direction', 'out', 'match_how', 'contains', 'match_text', 'nothing', 'account_id', tests.acc(ca, '7100')))) b from t, trade;
 
 -- Reading: Bob owns his own company and must see nothing of Ann's, table by table.
 select is(tests.val(ann, format('select count(*) from public.companies where id = %L', ca)), '1', 'Ann sees her own company') from t;
@@ -51,7 +55,7 @@ select is(tests.try(ann, format('update public.%I set %I = %I', c.relname, a.att
 
 -- Every action aimed at Ann's company or organisation fails for Bob. A new function must be added here or the last check fails.
 create temp table attack (fn text, sql text, want text);
-insert into attack select v.* from t, led, trade, bank, vat, lists, (select id from public.organisations where name = 'Alpha Org') o, (select id from public.invitations) i, lateral (values
+insert into attack select v.* from t, led, trade, bank, vat, lists, seven, (select id from public.organisations where name = 'Alpha Org') o, (select id from public.invitations) i, lateral (values
   ('create_company', format('select api.create_company(gen_random_uuid(), %L, ''x'', null, null, false, null, ''{}'', 4, 1)', o.id), 'not_allowed'),
   ('update_company', format('select api.update_company(gen_random_uuid(), %L, 1, ''x'', null, null, false, null, ''{}'', 4, 1, true)', ca), 'not_found'),
   ('invite_member', format('select api.invite_member(gen_random_uuid(), %L, ''b@b.test'', ''owner'')', ca), 'not_found'),
@@ -156,6 +160,25 @@ insert into attack select v.* from t, led, trade, bank, vat, lists, (select id f
   ('unused_credits', format('select * from api.unused_credits(%L, ''2025-06-30'')', ca), 'not_found'),
   ('export_lines', format('select * from api.export_lines(%L, ''2025-04-01'', ''2025-06-30'')', ca), 'not_found'),
   ('check_books', format('select * from api.check_books(%L)', ca), 'not_found'),
+  ('save_quote', format('select api.save_quote(gen_random_uuid(), %L, null, null, ''{}'', false)', ca), 'not_found'),
+  ('set_quote_status', format('select api.set_quote_status(gen_random_uuid(), %L, 2, ''accepted'')', seven.q), 'not_found'),
+  ('quote_to_invoice', format('select api.quote_to_invoice(gen_random_uuid(), %L, 2, ''2025-06-06'')', seven.q), 'not_found'),
+  ('delete_quote', format('select api.delete_quote(gen_random_uuid(), %L, 2)', seven.q), 'not_found'),
+  ('list_quotes', format('select * from api.list_quotes(%L)', ca), 'not_found'),
+  ('list_quote_history', format('select * from api.list_quote_history(%L)', seven.q), 'not_found'),
+  ('save_repeat', format('select api.save_repeat(gen_random_uuid(), %L, null, null, ''invoice'', ''x'', ''{}'', ''{}'')', ca), 'not_found'),
+  ('run_repeats', format('select api.run_repeats(gen_random_uuid(), %L)', ca), 'not_found'),
+  ('skip_repeat', format('select api.skip_repeat(gen_random_uuid(), %L, %L, 1)', ca, seven.r), 'not_found'),
+  ('set_repeat_status', format('select api.set_repeat_status(gen_random_uuid(), %L, %L, 1, ''paused'')', ca, seven.r), 'not_found'),
+  ('delete_repeat', format('select api.delete_repeat(gen_random_uuid(), %L, %L, 1)', ca, seven.r), 'not_found'),
+  ('list_repeats', format('select * from api.list_repeats(%L)', ca), 'not_found'),
+  ('repeats_due', format('select api.repeats_due(%L)', ca), 'not_found'),
+  ('save_bank_rule', format('select api.save_bank_rule(gen_random_uuid(), %L, null, null, ''{}'')', ca), 'not_found'),
+  ('move_bank_rule', format('select api.move_bank_rule(gen_random_uuid(), %L, %L, true)', ca, seven.b), 'not_found'),
+  ('delete_bank_rule', format('select api.delete_bank_rule(gen_random_uuid(), %L, %L)', ca, seven.b), 'not_found'),
+  ('list_bank_rules', format('select * from api.list_bank_rules(%L)', ca), 'not_found'),
+  ('preview_bank_rules', format('select * from api.preview_bank_rules(%L, %L)', ca, tests.acc(ca, '1200')), 'not_found'),
+  ('apply_bank_rules', format('select api.apply_bank_rules(gen_random_uuid(), %L, %L, false)', ca, tests.acc(ca, '1200')), 'not_found'),
   ('accept_invitation', 'select api.accept_invitation(gen_random_uuid(), ''guess'')', 'invitation_invalid')) v;
 select is(tests.try(bob, sql), want, 'another customer cannot use ' || fn) from t, attack;
 select is(tests.try(ann, sql, 'aal1'), 'two_step_required', 'a password alone cannot use ' || fn) from t, attack;
@@ -216,6 +239,14 @@ select is(tests.act(bob, format('select api.save_item(KEY, %L, %L, 1, ''{"name":
 select is(tests.try(bob, format('select api.preview_document(%L, ''expense'', %L)', cb, jsonb_build_object('doc_date', '2025-06-01', 'bank_account_id', tests.acc(cb, '1200'), 'lines', jsonb_build_array(jsonb_build_object('item_id', lists.i, 'description', 'x', 'quantity', '1', 'unit_price', 100, 'account_id', tests.acc(cb, '7100'), 'vat_code', 'zero'))))), 'not_found', 'or its product put on a line') from t, lists;
 select is(tests.act(bob, format('select api.save_payment_term(KEY, %L, %L, ''x'', 9, false, true)', cb, lists.pt)), 'not_found', 'or its terms') from t, lists; select is(tests.act(bob, format('select api.save_payment_method(KEY, %L, %L, ''x'', true)', cb, lists.pm)), 'not_found', 'or its methods') from t, lists;
 select is(tests.val(bob, format('select api.neighbours(%L, ''document'', %L)', cb, trade.inv)), '{"next": null, "previous": null}', 'and nothing shows beside its invoice') from t, trade; select is(tests.try(bob, 'select * from private.attachment_content'), '42501', 'nobody reads files from the table') from t;
+create function pg_temp.bobs(sql text, variadic a text[]) returns text language sql as $$ select tests.act((select bob from t), format(sql, variadic a)) $$;
+select is(pg_temp.bobs('select api.save_quote(KEY, %L, %L, 2, ''{}'', false)', cb::text, seven.q), 'not_found', 'another company''s quote cannot be changed') from t, seven;
+select is(pg_temp.bobs('select api.save_quote(KEY, %L, null, null, %L, false)', cb::text, jsonb_build_object('contact_id', trade.c, 'doc_date', '2025-06-05')::text), 'contact_not_found', 'or its customer quoted') from t, trade;
+select is(pg_temp.bobs('select api.' || z.f, cb::text, seven.r), 'not_found', 'or its repeating entry reached: ' || z.f) from t, seven, unnest(array['run_repeats(KEY, %L, %L)', 'skip_repeat(KEY, %L, %L, 1)', 'set_repeat_status(KEY, %L, %L, 1, ''paused'')', 'delete_repeat(KEY, %L, %L, 1)']) z(f);
+select is(pg_temp.bobs('select api.save_repeat(KEY, %L, null, null, ''journal'', ''x'', %L, %L)', cb::text, jsonb_build_object('description', 'x', 'lines', tests.lines(ca, '7100:500:0', '1200:0:500'))::text, jsonb_build_object('every', 1, 'unit', 'month', 'next_date', current_date)::text), 'account_not_found', 'or its accounts repeated') from t;
+select is(pg_temp.bobs('select api.' || z.f, cb::text, seven.b), 'not_found', 'or its rule reached: ' || z.f) from t, seven, unnest(array['move_bank_rule(KEY, %L, %L, true)', 'delete_bank_rule(KEY, %L, %L)', 'save_bank_rule(KEY, %L, %L, 1, ''{}'')']) z(f);
+select is(pg_temp.bobs('select api.save_bank_rule(KEY, %L, null, null, %L)', cb::text, (jsonb_build_object('name', 'x', 'direction', 'out', 'match_how', 'contains', 'match_text', 'nothing', 'account_id', tests.acc(cb, '7100')) || m)::text), 'account_not_found', 'or its accounts used in one') from t, lateral (values (jsonb_build_object('account_id', tests.acc(ca, '7100'))), (jsonb_build_object('bank_id', tests.acc(ca, '1200')))) v(m);
+select is(pg_temp.bobs('select api.apply_bank_rules(KEY, %L, %L, false)', cb::text, tests.acc(ca, '1200')::text), 'account_not_found', 'or its bank account coded') from t; select is(tests.val(bob, format('select count(*) from public.%I where company_id = %L', x, ca)), '0', 'or its ' || x || ' read') from t, unnest(array['quotes', 'repeats', 'repeat_runs', 'bank_rules']) x;
 select is((select count(*) from public.journals where company_id = ca), 4::bigint, 'Ann''s ledger is unchanged') from t;
 select is((select name from public.companies where id = ca), 'Alpha', 'Ann''s company is unchanged after all attacks') from t;
 select is((select count(*) from public.company_members where company_id = ca), 1::bigint, 'and has one member') from t;

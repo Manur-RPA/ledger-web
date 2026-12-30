@@ -9,6 +9,8 @@
 | Create documents, approve small ones, record and allocate payments | Yes | Yes | Yes | No |
 | Approve large documents, void, refund, write off, reverse | Yes | Yes | No | No |
 | Import statements, match, code and transfer | Yes | Yes | Yes | No |
+| Write quotes, repeat invoices and bills, apply bank rules | Yes | Yes | Yes | No |
+| Repeat journals, set bank rules | Yes | Yes | No | No |
 | Finish or undo a reconciliation | Yes | Yes | No | No |
 | Start, prepare, approve and file VAT returns, add VAT adjustments | Yes | Yes | No | No |
 | Export the whole ledger | Yes | Yes | No | No |

@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { approveDraft, deleteAccount, deleteDraft, rejectDraft, reverseJournal, saveAccount, saveJournal, setPeriod, withdrawDraft } from "@/app/ledger-actions";
 import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select } from "@/components/ui/field";
 import { formatPence, parsePence } from "@/lib/money";
+import type { Result } from "@/lib/errors";
+import { MONTH_HINT } from "@/lib/config";
 import { CONTROLLED, SUBTYPES, TAX, type Account, type Draft, type Subtype } from "@/lib/schemas";
 
 type Row = { n: number; account: string; note: string; debit: string; credit: string };
@@ -12,16 +14,17 @@ const cell = "block w-full min-h-9 rounded-[4px] border border-line bg-transpare
 const amount = (v: string) => (v.trim() ? parsePence(v) : 0);
 
 /** The totals here are a preview. The database works them out again before anything posts. */
-export function JournalEditor({ company, accounts, draft, kind, date }: { company: string; accounts: Account[]; draft?: Draft; kind: "manual" | "opening"; date: string }) {
+export function JournalEditor({ company, accounts, draft, kind, date, as }: { as?: { save: (f: FormData) => Promise<Result>; hidden: Record<string, string>; extra: ReactNode; button: string; start?: { description: string; lines: Draft["lines"] } }; company: string; accounts: Account[]; draft?: Draft; kind: "manual" | "opening"; date: string }) {
   const next = useRef(1000), blank = (): Row => ({ n: next.current++, account: "", note: "", debit: "", credit: "" }), body = useRef<HTMLTableSectionElement>(null), focus = useRef(false);
-  const [rows, setRows] = useState<Row[]>(() => { const l = (draft?.lines ?? []).map((x, n) => ({ n, account: x.account_id, note: x.description ?? "", debit: x.debit ? formatPence(x.debit) : "", credit: x.credit ? formatPence(x.credit) : "" })); return [...l, ...Array.from({ length: Math.max(0, 2 - l.length) }, (_, i) => ({ n: 500 + i, account: "", note: "", debit: "", credit: "" }))]; });
+  const [rows, setRows] = useState<Row[]>(() => { const l = (draft?.lines ?? as?.start?.lines ?? []).map((x, n) => ({ n, account: x.account_id, note: x.description ?? "", debit: x.debit ? formatPence(x.debit) : "", credit: x.credit ? formatPence(x.credit) : "" })); return [...l, ...Array.from({ length: Math.max(0, 2 - l.length) }, (_, i) => ({ n: 500 + i, account: "", note: "", debit: "", credit: "" }))]; });
   useEffect(() => { if (focus.current) { focus.current = false; body.current?.querySelector<HTMLSelectElement>("tr:last-child select")?.focus(); } }, [rows.length]);
   const set = (n: number, x: Partial<Row>) => setRows((r) => r.map((y) => (y.n === n ? { ...y, ...x } : y))), add = () => { focus.current = true; setRows((r) => [...r, blank()]); };
   const dr = rows.reduce((t, r) => t + (amount(r.debit) ?? 0), 0), cr = rows.reduce((t, r) => t + (amount(r.credit) ?? 0), 0), used = new Set(rows.map((r) => r.account));
   const choices = accounts.filter((a) => used.has(a.id) || (a.is_active && a.system_key !== "opening_balances" && (kind === "opening" || !CONTROLLED.includes(a.system_key ?? "")))), groups = (Object.keys(SUBTYPES) as Subtype[]).map((s) => [SUBTYPES[s], choices.filter((a) => a.subtype === s)] as const).filter(([, l]) => l.length);
   return (
-    <ActionForm action={saveJournal} hidden={{ company, kind, draft: draft?.id ?? "", version: draft ? String(draft.version) : "", lines: JSON.stringify(rows.map(({ account, note, debit, credit }) => ({ account, note, debit, credit }))) }}>{(busy) => <div onKeyDown={(e) => { if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault(); /* Enter never posts. Only the buttons do. */ }}>
-      <div className="mb-4 grid gap-3 sm:grid-cols-[180px_1fr]"><Input label={kind === "opening" ? "Opening balance date" : "Date"} name="date" type="date" defaultValue={draft?.journal_date ?? date} required />{kind === "manual" && <Input label="Description" name="description" defaultValue={draft?.description} maxLength={300} required />}</div>
+    <ActionForm action={as ? as.save : saveJournal} hidden={{ company, kind, draft: draft?.id ?? "", version: draft ? String(draft.version) : "", lines: JSON.stringify(rows.map(({ account, note, debit, credit }) => ({ account, note, debit, credit }))), ...as?.hidden }}>{(busy) => <div onKeyDown={(e) => { if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault(); /* Enter never posts. Only the buttons do. */ }}>
+      {as?.extra}
+      <div className="mb-4 grid gap-3 sm:grid-cols-[180px_1fr]">{!as && <Input label={kind === "opening" ? "Opening balance date" : "Date"} name="date" type="date" defaultValue={draft?.journal_date ?? date} required />}{kind === "manual" && <Input label="Description" name="description" defaultValue={draft?.description ?? as?.start?.description} maxLength={as ? 250 : 300} required hint={as && MONTH_HINT} wrap={as ? "sm:col-span-2" : undefined} />}</div>
       <div className="overflow-x-auto rounded-md border border-line"><table className="w-full min-w-[720px] border-collapse text-[14.5px] [&_td]:border-t [&_td]:border-line [&_td]:p-1 [&_th]:bg-head [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-[13.5px] [&_th]:font-medium [&_th]:text-soft">
         <thead><tr><th className="w-[34%]">Account</th><th>Note</th><th className="w-[15%] !text-right">Debit</th><th className="w-[15%] !text-right">Credit</th><th className="w-20" /></tr></thead>
         <tbody ref={body}>{rows.map((r, i) => <tr key={r.n}>
@@ -32,7 +35,8 @@ export function JournalEditor({ company, accounts, draft, kind, date }: { compan
         </tr>)}</tbody>
       </table></div>
       <div className="mt-3 flex flex-wrap items-start gap-4"><Button type="button" variant="outline" onClick={add}>Add line</Button><dl className="ml-auto w-full max-w-xs" aria-live="polite">{([["Debits", dr], ["Credits", cr], ["Difference", Math.abs(dr - cr)]] as const).map(([k, v]) => <div key={k} className={`flex justify-between px-3 py-1 ${k === "Difference" ? `border-t-2 border-ink font-semibold ${v ? "text-bad" : "text-good"}` : ""}`}><dt>{k}</dt><dd>{formatPence(v)}</dd></div>)}</dl></div>
-      <div className="mt-4 flex flex-wrap gap-2.5"><Button name="intent" value="post" disabled={busy}>{busy ? "Saving…" : kind === "opening" ? "Post opening balances" : "Post journal"}</Button><Button name="intent" value="save" variant="outline" disabled={busy}>Save draft</Button></div>
+      {kind === "manual" && !as && <Input label="Reverse it on (optional)" name="reverse_on" type="date" defaultValue={draft?.reverse_on ?? ""} hint="For a month-end accrual, choose the first day of the next month. The reversal posts at the same time as the journal, with this later date." wrap="mt-4 max-w-md" />}
+      <div className="mt-4 flex flex-wrap gap-2.5">{as ? <Button disabled={busy}>{busy ? "Saving…" : as.button}</Button> : <><Button name="intent" value="post" disabled={busy}>{busy ? "Saving…" : kind === "opening" ? "Post opening balances" : "Post journal"}</Button><Button name="intent" value="save" variant="outline" disabled={busy}>Save draft</Button></>}</div>
     </div>}</ActionForm>
   );
 }

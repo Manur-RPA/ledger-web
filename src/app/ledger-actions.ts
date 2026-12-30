@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireTwoStep } from "@/lib/auth";
 import { dbFailure, type Result } from "@/lib/errors";
+import { journalLine, readJournalLines } from "@/lib/document-input";
 import { parsePence } from "@/lib/money";
 import { dateSchema, keySchema, periodSchema, subtypeSchema, taxSchema } from "@/lib/schemas";
 import { supabase } from "@/lib/supabase/server";
@@ -20,21 +21,16 @@ const outcome = z.object({ status: z.enum(["draft", "submitted", "posted"]), dra
 const goTo = (company: string, data: unknown) => { const r = outcome.parse(data); revalidatePath(`/c/${company}`, "layout"); redirect(r.journal_id ? `/c/${company}/journals/${r.journal_id}` : `/c/${company}/journals/drafts/${r.draft_id}`); };
 
 /* ---------- journals ---------- */
-const line = z.object({ account: z.string().max(40), note: z.string().max(400), debit: z.string().max(30), credit: z.string().max(30) });
 export async function saveJournal(f: FormData): Promise<Result> {
   let raw: unknown; try { raw = JSON.parse(str(f, "lines")); } catch { return { ok: false, error: stale }; }
-  const p = z.object({ key: keySchema, company: id, draft: optionalId, version: z.union([z.literal("").transform(() => null), version]), kind: z.enum(["manual", "opening"]), date: dateSchema, description: z.string().trim().max(300, "The description is too long (maximum 300 characters)."), lines: z.array(line).max(500, "A journal can have up to 500 lines.") })
-    .safeParse({ key: str(f, "key"), company: str(f, "company"), draft: str(f, "draft"), version: str(f, "version"), kind: str(f, "kind"), date: str(f, "date"), description: str(f, "description"), lines: raw });
+  const p = z.object({ key: keySchema, company: id, draft: optionalId, version: z.union([z.literal("").transform(() => null), version]), kind: z.enum(["manual", "opening"]), date: dateSchema, description: z.string().trim().max(300, "The description is too long (maximum 300 characters)."), reverse_on: z.union([z.literal("").transform(() => null), dateSchema]), lines: z.array(journalLine).max(500, "A journal can have up to 500 lines.") })
+    .safeParse({ key: str(f, "key"), company: str(f, "company"), draft: str(f, "draft"), version: str(f, "version"), kind: str(f, "kind"), date: str(f, "date"), description: str(f, "description"), reverse_on: str(f, "reverse_on"), lines: raw });
   if (!p.success) return bad(p.error);
-  const v = p.data, lines = [];
+  const v = p.data;
   if (v.kind === "manual" && !v.description) return { ok: false, error: "Description is required." };
-  for (const [i, l] of v.lines.entries()) {
-    const debit = l.debit.trim() ? parsePence(l.debit) : 0, credit = l.credit.trim() ? parsePence(l.credit) : 0;
-    if (debit === null || credit === null) return { ok: false, error: `Line ${i + 1}: enter a positive amount, such as 1,250.00.` };
-    if (l.account || debit || credit) lines.push({ account_id: l.account, debit, credit, description: l.note });
-  }
+  const lines = readJournalLines(v.lines); if ("error" in lines) return { ok: false, error: lines.error };
   await requireTwoStep(`/c/${v.company}/journals`);
-  const r = await call("save_journal_draft", { p_key: v.key, p_company: v.company, p_draft: v.draft, p_version: v.version, p_kind: v.kind, p_date: v.date, p_description: v.description, p_lines: lines, p_submit: str(f, "intent") === "post" });
+  const r = await call("save_journal_draft", { p_key: v.key, p_company: v.company, p_draft: v.draft, p_version: v.version, p_kind: v.kind, p_date: v.date, p_description: v.description, p_lines: lines.value, p_submit: str(f, "intent") === "post", p_reverse_on: v.reverse_on });
   return r.failure ?? goTo(v.company, r.data);
 }
 const onDraft = (f: FormData) => z.object({ key: keySchema, company: id, draft: id, version }).safeParse({ key: str(f, "key"), company: str(f, "company"), draft: str(f, "draft"), version: str(f, "version") });

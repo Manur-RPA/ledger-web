@@ -73,10 +73,10 @@ export const CONTROLLED = ["trade_debtors", "trade_creditors", "customer_advance
 export const draftLine = z.object({ account_id: z.uuid(), debit: z.number(), credit: z.number(), description: z.string().nullable() });
 export const draftRow = z.object({
   id: z.uuid(), kind: z.enum(["manual", "opening", "reversal"]), status: z.enum(["draft", "submitted", "rejected", "posted"]), journal_date: z.string(), description: z.string(), lines: z.array(draftLine), total: z.number(),
-  reverses_id: z.uuid().nullable(), journal_id: z.uuid().nullable(), created_by: z.uuid(), updated_by: z.uuid(), submitted_by: z.uuid().nullable(), decision_reason: z.string().nullable(), version: z.number(),
+  reverse_on: z.string().nullable(), reverses_id: z.uuid().nullable(), journal_id: z.uuid().nullable(), created_by: z.uuid(), updated_by: z.uuid(), submitted_by: z.uuid().nullable(), decision_reason: z.string().nullable(), version: z.number(),
 });
 export type Draft = z.infer<typeof draftRow>;
-export const DRAFT_COLUMNS = "id,kind,status,journal_date,description,lines,total,reverses_id,journal_id,created_by,updated_by,submitted_by,decision_reason,version";
+export const DRAFT_COLUMNS = "id,kind,status,journal_date,description,lines,total,reverse_on,reverses_id,journal_id,created_by,updated_by,submitted_by,decision_reason,version";
 export const journalListRow = z.object({ id: z.uuid(), number: z.number(), journal_date: z.string(), source_type: sourceSchema, description: z.string(), total: z.number(), reverses_number: z.number().nullable(), reversed_by_number: z.number().nullable(), posted_by_name: z.string() });
 
 /* ---------- sales and purchases ---------- */
@@ -90,7 +90,7 @@ export const DOCS: Record<DocType, { slug: string; name: string; plural: string;
 export const docTypeSchema = z.enum(["invoice", "sales_credit", "bill", "supplier_credit", "expense"]);
 export const docTypeOf = (slug: string) => (Object.keys(DOCS) as DocType[]).find((t) => DOCS[t].slug === slug);
 export const sideSchema = z.enum(["sales", "purchases"]);
-export const STATES: Record<string, [string, "info" | "good" | "bad" | "pick"]> = { draft: ["Draft", "info"], submitted: ["Waiting for approval", "pick"], rejected: ["Rejected", "bad"], approved: ["Approved", "good"], void: ["Void", "bad"], unpaid: ["Unpaid", "pick"], part_paid: ["Part paid", "pick"], overdue: ["Overdue", "bad"], paid: ["Paid", "good"], unused: ["Unused", "pick"], part_used: ["Part used", "pick"], used: ["Used", "good"], open: ["Open", "info"], prepared: ["Prepared", "pick"] };
+export const STATES: Record<string, [string, "info" | "good" | "bad" | "pick"]> = { draft: ["Draft", "info"], submitted: ["Waiting for approval", "pick"], rejected: ["Rejected", "bad"], approved: ["Approved", "good"], void: ["Void", "bad"], unpaid: ["Unpaid", "pick"], part_paid: ["Part paid", "pick"], overdue: ["Overdue", "bad"], paid: ["Paid", "good"], unused: ["Unused", "pick"], part_used: ["Part used", "pick"], used: ["Used", "good"], sent: ["Sent", "pick"], expired: ["Expired", "bad"], accepted: ["Accepted", "good"], declined: ["Declined", "bad"], invoiced: ["Invoiced", "good"], active: ["Active", "good"], paused: ["Paused", "pick"], ended: ["Ended", "info"], open: ["Open", "info"], prepared: ["Prepared", "pick"] };
 export const PAYMENT_KINDS = { payment: "Payment", refund: "Refund", write_off: "Write-off" } as const;
 export const contactRow = z.object({ id: z.uuid(), name: z.string(), is_customer: z.boolean(), is_supplier: z.boolean(), email: z.string().nullable(), phone: z.string().nullable(), address: z.string().nullable(), delivery_address: z.string().nullable(), vat_number: z.string().nullable(), terms_days: z.number(), credit_limit: z.number().nullable(), is_active: z.boolean(), version: z.number() });
 export type Contact = z.infer<typeof contactRow>;
@@ -160,3 +160,22 @@ export const attachmentRow = z.object({ id: z.uuid(), file_name: z.string(), con
 export const attachmentKind = z.enum(["document", "payment", "journal", "contact", "vat_return"]); export type AttachmentKind = z.infer<typeof attachmentKind>;
 export const agesSchema = z.object({ not_due: z.number(), days_30: z.number(), days_60: z.number(), days_90: z.number(), older: z.number(), credits: z.number(), total: z.number() });
 export const importResult = z.object({ added: z.number(), rows: z.array(z.object({ row: z.number(), path: z.string().optional(), name: z.string().optional(), result: z.enum(["new", "exists", "joined", "problem"]), code: z.string().optional(), account: z.string().optional(), note: z.string().optional() })) }); export type ImportResult = z.infer<typeof importResult>;
+
+/* ---------- quotes, repeating entries and bank rules ---------- */
+export const quoteRow = z.object({ id: z.uuid(), number: z.string(), status: z.enum(["draft", "sent", "accepted", "declined"]), contact_id: z.uuid(), quote_date: z.string(), expires_on: z.string(), terms_days: z.number().nullable(), reference: z.string().nullable(), notes: z.string().nullable(), delivery_address: z.string().nullable(), includes_vat: z.boolean(), discount_bp: z.number(), lines: z.array(docLine), net: z.number(), vat: z.number(), total: z.number(), snapshot: z.object({ company: party, contact: party }).nullable(), decision_note: z.string().nullable(), invoice_id: z.uuid().nullable(), version: z.number() }); export type Quote = z.infer<typeof quoteRow>;
+export const QUOTE_COLUMNS = Object.keys(quoteRow.shape).join(",");
+export const quoteListRow = z.object({ id: z.uuid(), number: z.string(), quote_date: z.string(), expires_on: z.string(), contact_name: z.string(), reference: z.string().nullable(), total: z.number(), state: z.string() });
+export const quoteStatus = z.enum(["draft", "sent", "accepted", "declined"]);
+export const REPEATS = { invoice: "Invoice", bill: "Bill", journal: "Journal" } as const; export const repeatKind = z.enum(["invoice", "bill", "journal"]); export type RepeatKind = z.infer<typeof repeatKind>;
+export const repeatUnit = z.enum(["week", "month", "year"], "Choose weeks, months or years."), repeatStatus = z.enum(["active", "paused", "ended"]);
+export const repeatLine = z.object({ item_id: z.uuid().optional(), description: z.string(), quantity: z.string(), unit_price: z.number(), discount_bp: z.number(), account_id: z.uuid(), vat_code: z.string() });
+const timing = { every: z.number(), unit: repeatUnit, month_end: z.boolean(), next_date: z.string(), last_date: z.string().nullable(), status: repeatStatus };
+export const repeatRow = z.object({ id: z.uuid(), kind: repeatKind, name: z.string(), contact_id: z.uuid().nullable(), details: z.looseObject({}), total: z.number(), ...timing, reverse_next_month: z.boolean(), version: z.number() }); export type Repeat = z.infer<typeof repeatRow>;
+export const REPEAT_COLUMNS = Object.keys(repeatRow.shape).join(",");
+export const repeatDocument = z.object({ terms_days: z.string().nullable(), reference: z.string().nullable(), notes: z.string().nullable(), delivery_address: z.string().nullable(), includes_vat: z.boolean(), discount_bp: z.number(), lines: z.array(repeatLine) }), repeatJournal = z.object({ description: z.string(), lines: z.array(draftLine) });
+export const repeatListRow = z.object({ id: z.uuid(), kind: repeatKind, name: z.string(), contact_name: z.string().nullable(), total: z.number(), ...timing, due: z.boolean() });
+export const MATCH_HOW = { contains: "contains", starts: "starts with", is: "is exactly" } as const;
+export const bankRuleRow = z.object({ id: z.uuid(), name: z.string(), bank_id: z.uuid().nullable(), bank_name: z.string().nullable(), direction: z.number(), match_how: z.enum(["contains", "starts", "is"]), match_text: z.string(), min_amount: z.number().nullable(), max_amount: z.number().nullable(), account_id: z.uuid(), account_name: z.string(), vat_code: z.string(), description: z.string().nullable(), on_import: z.boolean(), is_active: z.boolean(), version: z.number(), used: z.number() }); export type BankRule = z.infer<typeof bankRuleRow>;
+export const rulePreviewRow = z.object({ line_id: z.uuid(), line_date: z.string(), description: z.string(), amount: z.number(), rule_name: z.string(), account_name: z.string(), hold: z.string().nullable() });
+/** "Every 2 weeks", "Every month, on the last day". */
+export const everyText = (r: { every: number; unit: "week" | "month" | "year"; month_end: boolean }) => `Every ${r.every === 1 ? r.unit : `${r.every} ${r.unit}s`}${r.month_end ? ", on the last day" : ""}`;

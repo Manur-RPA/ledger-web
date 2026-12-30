@@ -19,7 +19,7 @@ If it wants to delete files, reset a database or put something online, and you d
 Read AGENTS.md and START-HERE.md. Do Step 1 only.
 Change no code. Check that Node, Git, Docker and Chrome are installed. Tell me what to install if one is missing.
 Then run: npm ci, npm run scratch:start, npm run check.
-Expect 1,690 database checks, 212 unit tests and 8 browser journeys to pass.
+Expect 1,983 database checks, 217 unit tests and 9 browser journeys to pass.
 Show me the real results in a table. If anything fails, explain why and stop. Don't fix it yet.
 ```
 

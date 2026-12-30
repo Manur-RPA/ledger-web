@@ -71,3 +71,14 @@ Financial statements have no tables. They are added up from journal lines each t
 | `private.attachment_content` | The files | Nobody can read it directly. `read_attachment` checks access first |
 
 `companies.payment_details` is printed on invoices and statements.
+
+## Quotes, repeating entries and bank rules (Phase 7)
+
+| Table | Holds | Notes |
+| --- | --- | --- |
+| `quotes` | Quotes and the customer's answer | Never linked to a journal. `invoice_id` is the one invoice made from it |
+| `repeats` | What repeats, how often and the next date | `details` has no dates or amounts worked out by the database |
+| `repeat_runs` | Each date dealt with, and the draft it made | Unique on entry and date, so a date can't be made twice |
+| `bank_rules` | Words to look for and the account to use | Tried in order of `position` |
+
+`journal_drafts.reverse_on` is the date of a journal's own reversal. `bank_matches.rule_id` is the rule that coded a line.
