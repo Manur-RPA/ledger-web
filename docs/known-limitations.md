@@ -74,6 +74,7 @@
 
 ## Website, email and sign-in
 
+- **TEMPORARY (testing only): two-step login and email verification are switched off.** Migration `supabase/migrations/20270602000001_temp_allow_password_only.sql` allows any signed-in user through `private.has_two_step()`, and the login/sign-up screens skip `/two-step` and go straight to `/companies` when Supabase issues a session. Existing security tests expecting two-step login will fail until this is reverted. Restore `aal2` in a new migration, restore the `/two-step` redirects in `src/lib/auth.ts` and `src/app/actions.ts`, show `ResendForm` in `src/app/signup/page.tsx`, and turn **Confirm email** back on in Supabase before real users or accountants use the app.
 - **Resend hasn't been tested with a real key.** A stand-in was used.
 - Reminders are sent by a person. Nothing goes out by itself.
 - The app doesn't know if an email bounced. Look in Resend.

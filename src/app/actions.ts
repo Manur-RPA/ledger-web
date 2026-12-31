@@ -23,10 +23,12 @@ export async function signUp(f: FormData): Promise<Result> {
   if (!p.success) return firstIssue(p.error);
   if (f.get("terms") !== "on") return { ok: false, error: "Read and accept the terms and privacy policy to create an account." };
   const stop = await guard("sign-up", p.data.email); if (stop) return stop;
-  const { error } = await (await supabase()).auth.signUp({ email: p.data.email, password: p.data.password, options: { data: { full_name: p.data.name, terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() }, emailRedirectTo: `${env().site}/auth/confirm` } });
+  const { data, error } = await (await supabase()).auth.signUp({ email: p.data.email, password: p.data.password, options: { data: { full_name: p.data.name, terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() }, emailRedirectTo: `${env().site}/auth/confirm` } });
   if (error?.code === "weak_password") return { ok: false, error: "Choose a stronger password." };
   if (error?.status === 429) return { ok: false, error: TOO_MANY };
   if (error && error.code !== "user_already_exists") return unexpected("sign-up", error.code ?? "unknown");
+  // TEMPORARY FOR TESTING ONLY: when email confirmation is off in Supabase, sign straight in.
+  if (data.session) redirect("/companies");
   // The same answer whether or not the address already has an account.
   return { ok: true, message: "Check your email for a link to confirm your address." };
 }
@@ -40,7 +42,8 @@ export async function signIn(f: FormData): Promise<Result> {
   if (error?.code === "invalid_credentials") return { ok: false, error: "The email or password is not right." };
   if (error) return unexpected("sign-in", error.code ?? "unknown");
   forgive("sign-in", p.data.email);
-  redirect(`/two-step?next=${encodeURIComponent(safePath(str(f, "next")))}`);
+  // TEMPORARY FOR TESTING ONLY: skip /two-step. Restore `/two-step?next=...` before real use.
+  redirect(safePath(str(f, "next")));
 }
 /** Sends the confirmation link again. The answer never shows whether the address has an account. */
 export async function resendConfirmation(f: FormData): Promise<Result> {
@@ -72,12 +75,12 @@ export async function resetPassword(f: FormData): Promise<Result> {
   await requirePassword("/reset-password");
   const p = passwordSchema.safeParse(str(f, "password")); if (!p.success) return firstIssue(p.error);
   const db = await supabase(), { error } = await db.auth.updateUser({ password: p.data });
-  if (error?.code === "insufficient_aal") redirect("/two-step?next=/reset-password");
   if (error?.code === "same_password") return { ok: false, error: "Choose a password you haven't used before." };
   if (error?.code === "weak_password") return { ok: false, error: "Choose a stronger password." };
   if (error) return unexpected("password-change", error.code ?? "unknown");
   await db.auth.signOut({ scope: "others" });
-  redirect("/two-step");
+  // TEMPORARY FOR TESTING ONLY: skip /two-step. Restore `/two-step` before real use.
+  redirect("/companies");
 }
 /** Starts authenticator set-up. Only for people who have not finished setting one up. */
 export async function startTwoStep(): Promise<Result> {
@@ -163,7 +166,8 @@ export async function revokeInvitation(f: FormData): Promise<Result> {
 export async function acceptInvitation(f: FormData): Promise<Result> {
   const p = z.object({ key: keySchema, token: z.string().min(1, "This invitation link is not complete. Open it again.").max(200) }).safeParse({ key: str(f, "key"), token: str(f, "token") });
   if (!p.success) return firstIssue(p.error);
-  if (!(await currentUser())?.twoStep) return { ok: false, error: "Sign in with two-step login first." };
+  // TEMPORARY FOR TESTING ONLY: allow accepting invitations without two-step login.
+  if (!(await currentUser())) return { ok: false, error: "Sign in first." };
   const { data, error } = await (await api()).rpc("accept_invitation", { p_key: p.data.key, p_token: p.data.token });
   if (error) return dbFailure(error);
   return { ok: true, data: { company: z.uuid().parse(data) } };
