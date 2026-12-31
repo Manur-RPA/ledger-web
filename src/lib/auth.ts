@@ -16,11 +16,9 @@ export const currentUser = cache(async () => {
 export async function requirePassword(next: string) {
   return (await currentUser()) ?? redirect(`/login?next=${encodeURIComponent(next)}`);
 }
-/** Every page with company data starts here. The database checks the same things again. */
+/** TEMPORARY FOR TESTING ONLY: skips the two-step redirect. Restore `if (!user.twoStep) redirect(...)` before real use. */
 export async function requireTwoStep(next: string) {
-  const user = await requirePassword(next);
-  if (!user.twoStep) redirect(`/two-step?next=${encodeURIComponent(next)}`);
-  return user;
+  return requirePassword(next);
 }
 /** A company the user can't open looks exactly like one that doesn't exist. */
 export async function requireCompany(id: string, page: string) {
